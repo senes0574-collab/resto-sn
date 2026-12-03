@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Espace livreur</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<div id="auth" class="login-box hidden">
+  <div class="card stack">
+    <h2>🏍️ Espace livreur</h2>
+    <div class="seg"><button class="on" data-m="login">Connexion</button><button data-m="register">Inscription</button></div>
+    <form id="loginForm" class="stack">
+      <div><label>Téléphone</label><input type="tel" id="lPhone" autocomplete="tel" required></div>
+      <div><label>Code PIN</label><input type="password" id="lPin" inputmode="numeric" autocomplete="current-password" required></div>
+      <button class="btn block">Se connecter</button>
+    </form>
+    <form id="regForm" class="stack hidden">
+      <div><label>Nom complet *</label><input type="text" id="rName" maxlength="60" required></div>
+      <div><label>Téléphone *</label><input type="tel" id="rPhone" required></div>
+      <div><label>Plaque de la moto</label><input type="text" id="rPlate" maxlength="20"></div>
+      <div><label>Choisissez un code PIN (4 à 6 chiffres) *</label><input type="password" id="rPin" inputmode="numeric" pattern="[0-9]{4,6}" required></div>
+      <button class="btn block">Envoyer ma demande</button>
+      <p class="small muted">Votre compte devra être validé par l'administrateur avant de pouvoir recevoir des livraisons.</p>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="app-top"><div class="wrap">
+    <b id="who"></b><div class="grow"></div><button class="btn light sm" id="logout">Déconnexion</button>
+  </div></header>
+  <main class="wrap pad" style="max-width:720px">
+    <button class="big-toggle" id="onlineBtn">Hors ligne — appuyez pour vous mettre en ligne</button>
+    <p class="small muted center" id="gpsInfo" style="margin:8px 0 14px"></p>
+    <div class="toolbar"><button class="pill on" data-t="mine">Mes livraisons <span id="nMine"></span></button><button class="pill" data-t="avail">Disponibles <span id="nAvail"></span></button></div>
+    <div id="list" class="stack"></div>
+  </main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/common.js"></script>
+<script src="/driver.js"></script>
+</body>
+</html>

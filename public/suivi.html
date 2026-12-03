@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Suivi de commande</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/" id="brand">Accueil</a>
+  <div class="grow"></div>
+  <a class="btn light sm" href="/">← Retour au menu</a>
+</div></header>
+
+<main class="wrap pad" style="max-width:720px">
+  <div id="codeBox" class="card hidden">
+    <h2 style="margin-bottom:10px">Suivre ma commande</h2>
+    <form id="codeForm" class="row"><input type="text" id="codeIn" class="grow" placeholder="Code de commande (ex : K7P2M9XA)" maxlength="12" style="text-transform:uppercase" required><button class="btn">Suivre</button></form>
+  </div>
+
+  <div id="view" class="hidden stack">
+    <div class="card">
+      <div class="row between"><div><div class="muted small">Commande</div><h2 id="oCode" style="letter-spacing:2px"></h2></div><span class="badge" id="oBadge"></span></div>
+      <p id="oMsg" style="margin-top:8px"></p>
+    </div>
+
+    <div class="card" id="mapCard">
+      <div class="row between" style="margin-bottom:10px"><h3>Suivi en direct</h3><span class="live" id="liveTag">en direct</span></div>
+      <div id="map" class="map"></div>
+      <div class="row wrap-r" style="margin-top:10px">
+        <button class="btn light sm" id="shareLoc">📍 Partager ma position en direct</button>
+        <span class="small muted" id="shareHint"></span>
+      </div>
+    </div>
+
+    <div class="card" id="driverCard">
+      <h3 style="margin-bottom:8px">Votre livreur</h3>
+      <div class="row between"><div><b id="dName"></b><div class="small muted" id="dPlate"></div></div><a class="btn sm" id="dCall">📞 Appeler</a></div>
+    </div>
+
+    <div class="card"><h3 style="margin-bottom:12px">Avancement</h3><ul class="timeline" id="timeline"></ul></div>
+
+    <div class="card"><h3 style="margin-bottom:8px">Détails</h3><div id="details"></div></div>
+
+    <div class="card hidden" id="cancelCard"><button class="btn bad block" id="cancelBtn">Annuler ma commande</button></div>
+    <div class="card hidden" id="contactCard"></div>
+  </div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/common.js"></script>
+<script src="/track.js"></script>
+</body>
+</html>

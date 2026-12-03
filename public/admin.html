@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Administration</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<div id="login" class="login-box hidden">
+  <div class="card stack">
+    <h2>🔐 Espace administrateur</h2>
+    <form id="loginForm" class="stack">
+      <div><label>Mot de passe</label><input type="password" id="pw" autocomplete="current-password" required autofocus></div>
+      <button class="btn block">Se connecter</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="app-top"><div class="wrap">
+    <b id="appName" style="font-size:1.05rem"></b>
+    <span class="badge" id="openBadge"></span>
+    <div class="grow"></div>
+    <a class="btn light sm" href="/" target="_blank">Voir le site</a>
+    <button class="btn light sm" id="logout">Déconnexion</button>
+  </div></header>
+  <nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+  <main class="wrap pad" id="main"></main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/common.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>

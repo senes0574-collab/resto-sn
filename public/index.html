@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commander en ligne</title>
+<meta name="description" content="Commandez en ligne et faites-vous livrer.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/" id="brand"></a>
+  <div class="grow"></div>
+  <a class="btn light sm" href="/suivi">Suivre ma commande</a>
+  <button class="btn cart-btn" id="cartTop" aria-label="Panier">🛒<span class="count" id="cartCount">0</span></button>
+</div></header>
+
+<div id="trackBanner" class="track-banner hidden"><div class="wrap row between"><span id="trackTxt"></span><a class="btn sm" id="trackLink" href="/suivi">Suivre</a></div></div>
+
+<section class="hero" id="hero"><div class="wrap">
+  <span class="status-pill" id="openPill"></span>
+  <h1 id="heroName" style="margin-top:12px"></h1>
+  <p id="heroTag"></p>
+  <div class="meta" id="heroMeta"></div>
+  <div class="actions" id="heroActions"></div>
+</div></section>
+
+<nav class="chips"><div class="wrap" id="chips"></div></nav>
+
+<main class="wrap">
+  <div id="menu"></div>
+
+  <h2 class="section-t">⭐ Avis de nos clients <span class="muted small" id="ratingSum"></span></h2>
+  <div class="reviews" id="reviews"></div>
+  <div class="card" style="margin-top:16px;max-width:520px">
+    <h3 style="margin-bottom:10px">Donnez votre avis</h3>
+    <form id="reviewForm">
+      <div class="field"><div class="star-input" id="stars"><span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span></div></div>
+      <div class="field"><input type="text" id="rvName" placeholder="Votre prénom" maxlength="40" required></div>
+      <div class="field"><textarea id="rvText" placeholder="Votre commentaire" maxlength="500" required></textarea></div>
+      <button class="btn" type="submit">Envoyer mon avis</button>
+      <p class="muted small" style="margin-top:8px">Votre avis sera publié après validation par l'équipe.</p>
+    </form>
+  </div>
+</main>
+
+<footer class="site"><div class="wrap" id="footer"></div></footer>
+
+<button class="btn cart-fab hidden" id="cartFab"></button>
+
+<script src="/common.js"></script>
+<script src="/shop.js"></script>
+</body>
+</html>
