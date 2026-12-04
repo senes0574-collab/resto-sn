@@ -1,6 +1,6 @@
 /* Page de suivi client (temps réel) */
 let code = (new URLSearchParams(location.search).get('code') || localStorage.getItem('lastOrder') || '').toUpperCase().trim();
-let O = null, socket = null, map = null, markers = {}, watchId = null, shopS = null;
+let O = null, map = null, markers = {}, watchId = null, shopS = null, lastShare = 0;
 
 $('#codeForm').onsubmit = (e) => { e.preventDefault(); location.href = '/suivi?code=' + encodeURIComponent($('#codeIn').value.trim()); };
 
@@ -12,24 +12,11 @@ async function boot() {
   localStorage.setItem('lastOrder', O.code);
   $('#view').classList.remove('hidden');
   render();
-  connect();
-  setInterval(refresh, 20000); // filet de sécurité si le temps réel est coupé
+  poller(refresh, 6000); // suivi en direct : actualisation toutes les 6 s
 }
 
 async function refresh() {
   try { O = await api('/api/orders/' + encodeURIComponent(code)); render(); } catch {}
-}
-
-function connect() {
-  socket = io({ auth: { code } });
-  socket.on('order:update', (o) => { O = o; render(); });
-  socket.on('driver:moved', (p) => {
-    if (!O || !O.driver) return;
-    O.driver.lat = p.lat; O.driver.lng = p.lng; O.driver.lastSeen = p.ts;
-    drawMap(false);
-  });
-  socket.on('connect', () => $('#liveTag').style.opacity = 1);
-  socket.on('disconnect', () => $('#liveTag').style.opacity = .3);
 }
 
 const STEPS = [['pending', 'Commande envoyée'], ['accepted', 'Commande acceptée'], ['preparing', 'En préparation'], ['ready', 'Prête'], ['delivering', 'En route vers vous'], ['delivered', 'Livrée']];
@@ -101,7 +88,8 @@ function drawMap(fit) {
   setMarker(map, markers, 'shop', '🍽️', o.shop.lat, o.shop.lng, o.shop.name);
   setMarker(map, markers, 'me', '📍', o.customer?.lat, o.customer?.lng, 'Vous');
   setMarker(map, markers, 'drv', '🏍️', o.driver?.lat, o.driver?.lng, 'Livreur');
-  if (fit || !map._fitted) { fitMarkers(map, markers); map._fitted = true; }
+  const n = Object.keys(markers).length;
+  if (n !== map._n) { fitMarkers(map, markers); map._n = n; }
   const tag = $('#liveTag');
   tag.classList.toggle('hidden', !o.driver);
 }
@@ -112,8 +100,8 @@ $('#shareLoc').onclick = async () => {
   watchId = navigator.geolocation.watchPosition((p) => {
     const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
     if (O) O.customer = pos;
-    socket && socket.emit('customer:location', pos);
     drawMap(false);
+    if (Date.now() - lastShare > 5000) { lastShare = Date.now(); api(`/api/orders/${code}/location`, { method: 'POST', body: pos }).catch(() => {}); }
   }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
   toast('Position partagée avec le livreur', 'ok');
   render();

@@ -1,7 +1,7 @@
 {
   "name": "resto-sn",
-  "version": "1.0.0",
-  "description": "Site de commande en ligne pour restaurants, boulangeries et fast-foods au Sénégal, avec espace admin et livraison par moto-taxi en temps réel",
+  "version": "2.0.0",
+  "description": "Site de commande en ligne pour restaurants, boulangeries et fast-foods au Sénégal, avec espace admin et livraison par moto-taxi suivie en direct",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -10,8 +10,6 @@
     "node": ">=18"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "multer": "^1.4.5-lts.1",
-    "socket.io": "^4.7.5"
+    "express": "^4.19.2"
   }
 }

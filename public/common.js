@@ -110,3 +110,37 @@ const STATUS_LABEL = {
   delivering: 'En route', delivered: 'Livrée', rejected: 'Refusée', cancelled: 'Annulée',
 };
 const STATUS_BADGE = { pending: 'warn', accepted: '', preparing: '', ready: '', delivering: '', delivered: 'ok', rejected: 'bad', cancelled: 'bad' };
+
+/* Actualisation régulière (remplace les WebSockets, qui n'existent pas sur Vercel).
+   fn() est rappelée toutes les `ms` millisecondes (3x plus lentement si l'onglet est caché). */
+function poller(fn, ms) {
+  let stopped = false, timer = null;
+  const every = () => (typeof ms === 'function' ? ms() : ms) * (document.hidden ? 3 : 1);
+  const tick = async () => {
+    if (stopped) return;
+    try { await fn(); } catch {}
+    if (!stopped) timer = setTimeout(tick, every());
+  };
+  timer = setTimeout(tick, every());
+  return { stop() { stopped = true; clearTimeout(timer); }, now() { clearTimeout(timer); return tick(); } };
+}
+
+/* Réduit une image avant l'envoi (limite Vercel + base de données) → renvoie du base64 sans préfixe */
+async function shrinkImage(file, maxSide = 1000) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Image illisible.')); i.src = url; });
+    let scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let out = c.toDataURL('image/webp', 0.82);
+      if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.82);
+      const b64 = out.split(',')[1];
+      if (b64.length < 800000) return b64;
+      scale *= 0.7;
+    }
+    throw new Error('Image trop lourde, choisissez-en une plus petite.');
+  } finally { URL.revokeObjectURL(url); }
+}

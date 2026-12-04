@@ -2,7 +2,7 @@
 let TOKEN = localStorage.getItem('driverToken') || '';
 let ST = null;              // { me, mine, available, shop }
 let view = 'mine';
-let socket = null, watchId = null, wakeLock = null;
+let watchId = null, wakeLock = null, lastPost = 0, poll = null;
 let myPos = null;
 const maps = {};            // orderId -> { map, markers }
 
@@ -36,7 +36,7 @@ async function start() {
   try { await refresh(); }
   catch (e) { if (e.status === 401 || e.status === 403) localStorage.removeItem('driverToken'); $('#auth').classList.remove('hidden'); $('#app').classList.add('hidden'); if (TOKEN && e.status === 403) toast(e.message, 'err'); return; }
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
-  connect();
+  startPoll();
   if (ST.me.online) startGps();
   render();
 }
@@ -44,17 +44,18 @@ async function start() {
 async function refresh() { ST = await call('/api/driver/state'); }
 async function reload() { try { await refresh(); render(); } catch (e) { if (e.status === 401 || e.status === 403) { localStorage.removeItem('driverToken'); location.reload(); } } }
 
-function connect() {
-  if (socket) socket.disconnect();
-  socket = io({ auth: { token: TOKEN } });
-  socket.on('drivers:refresh', () => { const prev = ST?.available.length || 0; reload().then(() => { if (ST.me.online && ST.available.length > prev) { beep(3); toast('🔔 Nouvelle livraison disponible !', 'ok'); } }); });
-  socket.on('order:update', () => reload());
-  socket.on('customer:moved', (p) => {
-    const o = ST?.mine.find((x) => x.id === p.orderId); if (!o) return;
-    o.lat = p.lat; o.lng = p.lng; drawMap(o);
-  });
-  socket.on('connect', () => { if (ST) reload(); });
-  socket.on('connect_error', (e) => { if (e.message === 'auth') { localStorage.removeItem('driverToken'); location.reload(); } });
+const sig = () => JSON.stringify([ST.me.online, ST.mine.map((o) => [o.id, o.status]), ST.available.map((o) => o.id)]);
+function startPoll() {
+  if (poll) poll.stop();
+  poll = poller(async () => {
+    const prevAvail = ST ? ST.available.length : 0, prevSig = ST ? sig() : '';
+    try { await refresh(); }
+    catch (e) { if (e.status === 401 || e.status === 403) { localStorage.removeItem('driverToken'); location.reload(); } return; }
+    if (sig() !== prevSig) {
+      if (ST.me.online && ST.available.length > prevAvail) { beep(3); toast('🔔 Nouvelle livraison disponible !', 'ok'); }
+      render();
+    } else ST.mine.forEach(drawMap); // même liste : on ne déplace que les repères
+  }, () => (ST && ST.mine.length ? 5000 : 8000)); // actualisation toutes les 5 à 8 s
 }
 
 /* ---------- GPS ---------- */
@@ -63,7 +64,7 @@ function startGps() {
   if (!navigator.geolocation) { $('#gpsInfo').textContent = '⚠️ GPS indisponible sur cet appareil.'; return; }
   watchId = navigator.geolocation.watchPosition((p) => {
     myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
-    socket && socket.emit('driver:location', myPos);
+    if (Date.now() - lastPost > 4000) { lastPost = Date.now(); call('/api/driver/location', 'POST', myPos).catch(() => {}); }
     $('#gpsInfo').textContent = '🟢 Votre position est partagée en direct · ' + fmtTime(Date.now());
     ST?.mine.forEach(drawMap);
   }, (e) => { $('#gpsInfo').textContent = e.code === 1 ? '⚠️ Autorisez la localisation pour être suivi par le client.' : '⚠️ Position introuvable…'; }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });

@@ -3,7 +3,6 @@ let TOKEN = localStorage.getItem('adminToken') || '';
 let S = null;               // état complet
 let tab = 'orders';
 let ofilter = 'new';
-let socket = null;
 let bigMap = null, bigMarkers = {};
 let trackCtx = null;        // suivi d'une commande dans une fenêtre
 
@@ -25,35 +24,38 @@ async function start() {
   catch (e) { if (e.status === 401) { localStorage.removeItem('adminToken'); } $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   applyTheme(S.settings);
-  connect(); renderAll();
+  rev = S.rev || 0; startPolling(); renderAll();
   if (S.mustChange) setTimeout(() => { toast('Changez le mot de passe par défaut (onglet Paramètres).', 'err'); tab = 'settings'; renderAll(); }, 600);
 }
 
-function connect() {
-  if (socket) socket.disconnect();
-  socket = io({ auth: { token: TOKEN } });
-  socket.on('order:new', (o) => { S.orders.unshift(o); beep(3); toast(`🔔 Nouvelle commande de ${o.name} — ${money(o.total)}`, 'ok'); flashTitle(); soft(); });
-  socket.on('order:update', (o) => {
-    const i = S.orders.findIndex((x) => x.id === o.id);
-    if (i >= 0) S.orders[i] = o; else S.orders.unshift(o);
-    soft();
-    if (trackCtx && trackCtx.id === o.id) updateTrack(o);
-  });
-  socket.on('review:new', (r) => { S.reviews.unshift(r); toast('💬 Nouvel avis à valider'); soft(); });
-  socket.on('drivers:changed', async () => { try { S.drivers = (await call('/api/admin/state')).drivers; soft(); } catch {} });
-  socket.on('driver:moved', (p) => {
-    const d = S.drivers.find((x) => x.id === p.driverId);
-    if (d) { d.lat = p.lat; d.lng = p.lng; d.lastSeen = p.ts; }
-    S.orders.forEach((o) => { if (o.driver && o.driver.id === p.driverId) { o.driver.lat = p.lat; o.driver.lng = p.lng; } });
-    if (tab === 'map') drawBigMap(false);
-    if (trackCtx) { const o = S.orders.find((x) => x.id === trackCtx.id); if (o) updateTrack(o); }
-  });
-  socket.on('customer:moved', (p) => {
-    const o = S.orders.find((x) => x.id === p.orderId);
-    if (o) { o.lat = p.lat; o.lng = p.lng; if (trackCtx && trackCtx.id === o.id) updateTrack(o); }
-  });
-  socket.on('connect_error', (e) => { if (e.message === 'auth') { localStorage.removeItem('adminToken'); location.reload(); } });
+/* ---------- Actualisation en direct (toutes les 8 s) ---------- */
+let rev = 0, poll = null;
+function applyLocs(locs, clocs) {
+  for (const d of S.drivers) { const l = locs && locs[d.id]; if (l) { d.lat = l.lat; d.lng = l.lng; d.lastSeen = l.ts; } }
+  for (const o of S.orders) {
+    if (o.driver) { const l = locs && locs[o.driver.id]; if (l) { o.driver.lat = l.lat; o.driver.lng = l.lng; } }
+    const c = clocs && clocs[o.id]; if (c) { o.lat = c.lat; o.lng = c.lng; }
+  }
+  if (tab === 'map') drawBigMap(false);
+  if (trackCtx) { const o = S.orders.find((x) => x.id === trackCtx.id); if (o) updateTrack(o); }
 }
+async function pollOnce() {
+  let r;
+  try { r = await call('/api/admin/poll?rev=' + rev); }
+  catch (e) { if (e.status === 401) { localStorage.removeItem('adminToken'); location.reload(); } return; }
+  if (r.state) {
+    const prevPending = new Set(S.orders.filter((o) => o.status === 'pending').map((o) => o.id));
+    const prevReviews = S.reviews.filter((x) => x.status === 'pending').length;
+    S = r.state; rev = r.rev;
+    const fresh = S.orders.filter((o) => o.status === 'pending' && !prevPending.has(o.id));
+    if (fresh.length) { beep(3); toast(`🔔 Nouvelle commande de ${fresh[0].name} — ${money(fresh[0].total)}`, 'ok'); flashTitle(); }
+    else if (S.reviews.filter((x) => x.status === 'pending').length > prevReviews) toast('💬 Nouvel avis à valider');
+    soft();
+  }
+  applyLocs(r.locs, r.clocs);
+}
+function startPolling() { if (poll) poll.stop(); poll = poller(pollOnce, 8000); }
+const pollNow = () => (poll ? poll.now() : pollOnce());
 let _ft; function flashTitle() { clearInterval(_ft); let n = 0; _ft = setInterval(() => { document.title = n++ % 2 ? 'Administration' : '🔔 NOUVELLE COMMANDE'; if (n > 12) { clearInterval(_ft); document.title = 'Administration'; } }, 800); }
 function soft() { renderTabs(); if (['orders', 'reviews', 'drivers'].includes(tab)) renderMain(); }
 
@@ -122,13 +124,13 @@ $('#main').addEventListener('click', async (e) => {
     let reason;
     if (st.dataset.st === 'rejected') { reason = prompt('Motif du refus (visible par le client) :', 'Rupture de stock'); if (reason === null) return; }
     if (st.dataset.st === 'cancelled' && !confirm('Annuler cette commande ?')) return;
-    try { await call(`/api/admin/orders/${id}/status`, 'POST', { status: st.dataset.st, reason }); } catch (err) { toast(err.message, 'err'); }
+    try { await call(`/api/admin/orders/${id}/status`, 'POST', { status: st.dataset.st, reason }); await pollNow(); } catch (err) { toast(err.message, 'err'); }
   }
   if (e.target.closest('[data-track]')) openTrack(id);
 });
 $('#main').addEventListener('change', async (e) => {
   const sel = e.target.closest('[data-assign]'); if (!sel) return;
-  try { await call(`/api/admin/orders/${sel.closest('.order').dataset.id}/assign`, 'POST', { driverId: sel.value || null }); toast('Livreur mis à jour', 'ok'); } catch (err) { toast(err.message, 'err'); }
+  try { await call(`/api/admin/orders/${sel.closest('.order').dataset.id}/assign`, 'POST', { driverId: sel.value || null }); toast('Livreur mis à jour', 'ok'); await pollNow(); } catch (err) { toast(err.message, 'err'); }
 });
 
 /* Suivi en direct d'une commande */
@@ -184,11 +186,8 @@ function renderMenu() {
 }
 async function refreshCatalog() { const st = await call('/api/admin/state'); S.categories = st.categories; S.products = st.products; renderMain(); }
 async function uploadImage(file) {
-  const fd = new FormData(); fd.append('file', file);
-  const r = await fetch('/api/admin/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN }, body: fd });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Envoi impossible.');
-  return j.url;
+  const data = await shrinkImage(file); // réduit l'image avant l'envoi
+  return (await call('/api/admin/upload', 'POST', { data })).url;
 }
 function imageField(id, value, label) {
   return `<div class="field"><label>${label}</label><div class="row"><img class="img-prev ${value ? '' : 'hidden'}" id="${id}Prev" src="${esc(value || '')}" alt="">
