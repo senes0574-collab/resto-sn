@@ -1,22 +1,25 @@
 /* Site client : menu, panier, commande, avis */
+const SLUG = (location.pathname.match(/^\/s\/([^/]+)/) || [])[1] || '';
+const API = '/api/s/' + encodeURIComponent(SLUG);
 let D = null;             // données publiques
-const cart = {};          // { productId: qty }
-try { Object.assign(cart, JSON.parse(localStorage.getItem('cart') || '{}')); } catch {}
+const cart = {};          // { productId: qty } — un panier par boutique
+try { Object.assign(cart, JSON.parse(localStorage.getItem('cart:' + SLUG) || '{}')); } catch {}
 let orderType = 'delivery';
 let myPos = null;
 
-const saveCart = () => { try { localStorage.setItem('cart', JSON.stringify(cart)); } catch {} };
+const saveCart = () => { try { localStorage.setItem('cart:' + SLUG, JSON.stringify(cart)); } catch {} };
 const prodById = (id) => D.products.find((p) => p.id === id);
 const cartItems = () => Object.entries(cart).map(([id, qty]) => ({ p: prodById(id), qty })).filter((x) => x.p && x.p.available && x.qty > 0);
 const subtotal = () => cartItems().reduce((n, x) => n + x.p.price * x.qty, 0);
 const cartCount = () => cartItems().reduce((n, x) => n + x.qty, 0);
 
 async function load() {
-  D = await api('/api/public');
+  D = await api(API + '/public');
   const s = D.settings;
   applyTheme(s);
   document.title = `${s.name} — Commander en ligne`;
   $('meta[name=description]').content = s.tagline || s.name;
+  $('#brand').href = '/s/' + SLUG;
   $('#brand').innerHTML = logoHtml(s) + `<span>${esc(s.name)}</span>`;
   const hero = $('#hero');
   if (s.heroImage) { hero.classList.add('has-img'); hero.style.backgroundImage = `url("${s.heroImage}")`; } else { hero.classList.remove('has-img'); hero.style.backgroundImage = ''; }
@@ -140,7 +143,7 @@ function openCart() {
         lat: orderType === 'delivery' && myPos ? myPos.lat : undefined, lng: orderType === 'delivery' && myPos ? myPos.lng : undefined,
       };
       try {
-        const r = await api('/api/orders', { method: 'POST', body });
+        const r = await api(API + '/orders', { method: 'POST', body });
         localStorage.setItem('cust', JSON.stringify({ name: body.name, phone: body.phone, address: body.address || saved.address || '' }));
         localStorage.setItem('lastOrder', r.code);
         for (const k of Object.keys(cart)) delete cart[k]; saveCart();
@@ -165,7 +168,7 @@ $('#reviewForm').onsubmit = async (e) => {
   e.preventDefault();
   if (!rating) return toast('Choisissez une note (étoiles).', 'err');
   try {
-    await api('/api/reviews', { method: 'POST', body: { name: $('#rvName').value, comment: $('#rvText').value, rating, code: localStorage.getItem('lastOrder') || undefined } });
+    await api(API + '/reviews', { method: 'POST', body: { name: $('#rvName').value, comment: $('#rvText').value, rating, code: localStorage.getItem('lastOrder') || undefined } });
     toast('Merci ! Votre avis sera publié après validation.', 'ok');
     e.target.reset(); rating = 0; $$('#stars span').forEach((s) => s.classList.remove('on'));
   } catch (err) { toast(err.message, 'err'); }
@@ -177,11 +180,13 @@ async function checkActiveOrder() {
   if (!code) return;
   try {
     const o = await api('/api/orders/' + encodeURIComponent(code));
-    if (['delivered', 'rejected', 'cancelled'].includes(o.status)) return;
+    if (['delivered', 'rejected', 'cancelled'].includes(o.status) || o.shop.slug !== SLUG) return;
     $('#trackTxt').textContent = `Commande ${o.code} : ${STATUS_LABEL[o.status]}`;
     $('#trackLink').href = '/suivi?code=' + o.code;
     $('#trackBanner').classList.remove('hidden');
   } catch {}
 }
 
-load().catch((e) => { document.body.insertAdjacentHTML('afterbegin', `<p class="center" style="padding:30px">Impossible de charger le site : ${esc(e.message)}</p>`); });
+load().catch((e) => {
+  document.body.innerHTML = `<div class="login-box"><div class="card center stack"><h2>Boutique introuvable</h2><p class="muted">${esc(e.status === 404 ? "Cette boutique n'existe pas ou n'est plus disponible." : e.message)}</p><a class="btn" href="/">Voir les boutiques</a></div></div>`;
+});

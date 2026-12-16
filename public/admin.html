@@ -9,12 +9,33 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<div id="login" class="login-box hidden">
+<div id="login" class="login-box hidden" style="max-width:460px">
   <div class="card stack">
-    <h2>🔐 Espace administrateur</h2>
+    <div class="center"><a href="/" class="muted small" style="text-decoration:none">← Toutes les boutiques</a></div>
+    <h2 class="center">🏪 Espace commerçant</h2>
+    <div class="seg"><button class="on" data-m="login">Connexion</button><button data-m="register">Créer ma boutique</button></div>
+
     <form id="loginForm" class="stack">
-      <div><label>Mot de passe</label><input type="password" id="pw" autocomplete="current-password" required autofocus></div>
+      <div><label>E-mail</label><input type="email" id="lEmail" autocomplete="email" required></div>
+      <div><label>Mot de passe</label><input type="password" id="lPw" autocomplete="current-password" required></div>
       <button class="btn block">Se connecter</button>
+    </form>
+
+    <form id="regForm" class="stack hidden">
+      <div><label>Nom de votre boutique *</label><input type="text" id="rShop" maxlength="80" placeholder="Ex : Chez Kéwé" required></div>
+      <div><label>Lien de votre boutique *</label>
+        <div class="row" style="gap:0"><span class="muted small" id="rBase" style="white-space:nowrap;padding-right:4px"></span><input type="text" id="rSlug" maxlength="40" placeholder="chez-kewe" required style="min-width:0"></div>
+        <div class="small" id="rSlugMsg" style="margin-top:4px;min-height:1.2em"></div></div>
+      <div class="grid2">
+        <div><label>Type</label><select id="rType"><option>Restaurant</option><option>Fast-food</option><option>Boulangerie</option><option>Pâtisserie</option><option>Café</option><option>Autre</option></select></div>
+        <div><label>Ville</label><input type="text" id="rCity" maxlength="60" placeholder="Dakar"></div>
+      </div>
+      <div><label>Téléphone de la boutique</label><input type="tel" id="rPhone" maxlength="30" placeholder="77 000 00 00"></div>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <div><label>Votre e-mail (pour vous connecter) *</label><input type="email" id="rEmail" autocomplete="email" required></div>
+      <div><label>Mot de passe (8 caractères minimum) *</label><input type="password" id="rPw" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn block">Créer ma boutique</button>
+      <p class="small muted center">Gratuit. Vous pourrez ensuite changer le nom, le logo, les couleurs et tout le menu.</p>
     </form>
   </div>
 </div>
@@ -24,7 +45,7 @@
     <b id="appName" style="font-size:1.05rem"></b>
     <span class="badge" id="openBadge"></span>
     <div class="grow"></div>
-    <a class="btn light sm" href="/" target="_blank">Voir le site</a>
+    <a class="btn light sm" id="viewShop" href="/" target="_blank">Voir ma boutique</a>
     <button class="btn light sm" id="logout">Déconnexion</button>
   </div></header>
   <nav class="tabs"><div class="wrap" id="tabs"></div></nav>

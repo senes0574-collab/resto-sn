@@ -1,57 +1,64 @@
-# Site de commande en ligne — Restaurant / Boulangerie / Fast-food (Sénégal)
+# Plateforme de boutiques en ligne — restaurants, boulangeries, fast-foods (Sénégal)
 
-Site complet avec **espace admin**, **espace livreur moto-taxi** et **suivi de livraison sur carte**.
-Tout est modifiable depuis l'admin : nom, logo, couleurs, menu, prix, photos, horaires, contacts, frais de livraison, moyens de paiement (Wave, Orange Money, cash…).
+N'importe quel commerçant peut **créer son compte et sa propre boutique en ligne**, l'administrer seul, recevoir des commandes et les faire livrer par **ses propres livreurs moto**, suivis sur carte.
+Chaque boutique est totalement indépendante : nom, logo, couleurs, menu, prix, photos, horaires, contacts, frais de livraison, moyens de paiement (Wave, Orange Money, cash…), livreurs, avis, commandes.
 
 ## Pages
-| Page | Adresse | Rôle |
+| Page | Adresse | Pour qui |
 |---|---|---|
-| Site client | `/` | Menu, panier, commande, avis |
-| Suivi | `/suivi` | Le client suit sa commande et son livreur sur la carte |
-| Admin | `/admin` | Commandes, carte, menu, avis, livreurs, paramètres |
-| Livreur | `/livreur` | Inscription, acceptation des livraisons, GPS |
+| Accueil / annuaire | `/` | Clients : liste des boutiques ; commerçants : « Créer ma boutique » |
+| Boutique | `/s/<lien-de-la-boutique>` | Clients : menu, panier, commande, avis |
+| Suivi | `/suivi?code=XXXX` | Client : suit sa commande et son livreur sur la carte |
+| Espace commerçant | `/admin` | Créer son compte / se connecter ; commandes, carte, menu, avis, livreurs, paramètres |
+| Espace livreur | `/livreur?boutique=<lien>` | Livreurs d'une boutique : inscription, courses, GPS |
+| Propriétaire | `/plateforme` | Le propriétaire de la plateforme : voir, suspendre, supprimer les boutiques, réinitialiser un mot de passe |
 
 ## Comment ça marche
-1. Le client commande (nom, téléphone, adresse + position GPS) et reçoit un **code de suivi**.
-2. L'admin voit la commande arriver sur son tableau de bord (alerte sonore) et **accepte ou refuse**, puis fait avancer : *En préparation → Prête*.
-3. Une fois acceptée, la commande apparaît chez les **livreurs en ligne** ; le premier qui clique **Accepter** la prend (l'admin peut aussi assigner un livreur).
-4. Le livreur voit le nom, le téléphone et la **position du client** (après acceptation seulement), avec un bouton d'itinéraire. Il confirme « J'ai récupéré » puis « Livrée ».
-5. Le client et l'admin voient le livreur bouger sur la carte ; le client peut partager sa position avec le livreur.
-6. Les **avis** restent invisibles tant que l'admin ne les a pas publiés.
+1. Un commerçant crée son compte sur `/admin` (e-mail, mot de passe, nom et lien de sa boutique), ajoute ses produits et partage le lien `/s/…`.
+2. Le client commande (nom, téléphone, adresse + position GPS) et reçoit un **code de suivi**.
+3. Le commerçant voit la commande arriver (alerte sonore), **accepte ou refuse**, puis fait avancer : *En préparation → Prête*.
+4. Les **livreurs de cette boutique** (inscrits via `/livreur?boutique=…`, validés par le commerçant) voient la course ; le premier qui clique **Accepter** la prend. Il voit alors le nom, le téléphone et la position du client.
+5. Le client et le commerçant voient le livreur bouger sur la carte (actualisation automatique toutes les 5 à 8 s).
+6. Les **avis** restent invisibles tant que le commerçant ne les a pas publiés.
 
-Le suivi « en direct » fonctionne par actualisation automatique (client : 6 s, livreur : 5–8 s, admin : 8 s), ce qui convient à Vercel.
+**Isolation** : toutes les données portent l'identifiant de leur boutique et chaque requête est filtrée dessus. Un commerçant ne peut ni voir, ni modifier, ni supprimer les données d'une autre boutique (vérifié par des tests automatiques).
 
-## Déploiement sur Vercel
-1. Importez le dépôt GitHub dans Vercel (aucun réglage de build : `vercel.json` suffit).
-2. **Ajoutez une base Redis** : Vercel → votre projet → onglet *Storage* → *Create / Connect* → **Upstash Redis** (offre gratuite). Cela ajoute automatiquement les variables `KV_REST_API_URL` et `KV_REST_API_TOKEN`.
-3. Variable `ADMIN_PASSWORD` : mot de passe initial de l'admin (à définir **avant la première visite** ; sinon `admin123` est utilisé). Vous pourrez le changer ensuite dans *Admin → Paramètres*.
-4. Redéployez, puis ouvrez `/admin`.
+## Mise en route (Supabase + Vercel)
+Les tables sont **créées automatiquement** au premier démarrage : rien à exécuter dans Supabase.
 
-> Sans base Redis connectée, l'API répond « Base de données non connectée » : rien n'est perdu, il suffit d'ajouter Upstash et de redéployer.
+1. **Supabase** → votre projet → bouton **Connect** → onglet *Connection string* → **Transaction pooler** (port 6543). Copiez l'adresse et remplacez `[YOUR-PASSWORD]` par le mot de passe de la base.
+2. **Vercel** → projet → *Settings* → *Environment Variables*, ajoutez :
+   - `DATABASE_URL` : l'adresse copiée à l'étape 1 ;
+   - `PLATFORM_ADMIN_PASSWORD` : le mot de passe du panneau `/plateforme` (propriétaire).
+3. **Redéployez** (Deployments → ⋯ → Redeploy). Ouvrez le site, créez une boutique de test sur `/admin`.
+
+> Astuce : choisissez pour Supabase une région proche de celle des fonctions Vercel (par défaut `iad1`, Washington) pour des réponses plus rapides.
 
 ## En local
 ```bash
 npm install
-npm start          # http://localhost:3000
+DATABASE_URL=postgres://... PLATFORM_ADMIN_PASSWORD=... npm start   # http://localhost:3000
 ```
-Sans Redis, les données sont gardées dans `data/db.json` (créé automatiquement). Avec `KV_REST_API_URL` et `KV_REST_API_TOKEN` définies, c'est Redis qui est utilisé, comme sur Vercel.
+(`DATABASE_URL` peut être votre projet Supabase ou un Postgres local.)
 
 ## Bon à savoir
 - **HTTPS** requis pour le GPS (Vercel le fournit).
-- Le GPS du livreur s'arrête quand l'écran du téléphone se verrouille : la page doit rester ouverte. Pour un usage intensif, prévoir plus tard une application mobile.
-- **Coût Redis** : chaque page ouverte (admin, livreur en ligne, client qui suit) fait quelques requêtes toutes les 5–8 s. L'offre gratuite d'Upstash suffit pour tester ; en production, comptez quelques dollars par mois.
-- Les photos sont réduites automatiquement avant l'envoi et stockées dans la base.
+- Le GPS du livreur s'arrête quand l'écran du téléphone se verrouille : la page doit rester ouverte.
+- Pas d'e-mail de confirmation ni de « mot de passe oublié » automatique : le propriétaire de la plateforme peut générer un mot de passe temporaire depuis `/plateforme`.
+- Les photos sont réduites avant l'envoi et stockées dans la base (200 images max par boutique).
 - Cartes : OpenStreetMap (gratuit, sans clé).
+- Le lien d'une boutique ne peut pas être modifié après la création (pour que les liens partagés restent valides).
 
 ## Sécurité
-Mots de passe et PIN hachés (scrypt), prix recalculés côté serveur, limitation des tentatives de connexion et de commande, images vérifiées (JPG/PNG/WebP), contenu échappé, accès séparés admin / livreur, un livreur suspendu perd l'accès immédiatement.
+Mots de passe et PIN hachés (scrypt), jetons de session stockés hachés, prix recalculés côté serveur, limitation des tentatives (connexion, inscription, commandes), images vérifiées, contenu échappé, accès séparés commerçant / livreur / propriétaire, boutique suspendue = accès coupé immédiatement. Les tables Supabase ont la sécurité RLS activée : la clé publique de Supabase ne donne accès à aucune donnée.
 
 ## Structure
 ```
-api/index.js       point d'entrée Vercel
-lib/app.js         API (Express)
-lib/store.js       stockage : Redis (Upstash) ou fichier local
-server.js          lancement en local
-public/            pages et scripts (index, suivi, admin, livreur)
-vercel.json        configuration Vercel
+api/index.js      point d'entrée Vercel
+lib/app.js        API (Express)
+lib/db.js         connexion PostgreSQL + création automatique des tables
+lib/schema.js     schéma (copie lisible : supabase/schema.sql)
+server.js         lancement en local
+public/           pages (index, shop, suivi, admin, livreur, plateforme)
+vercel.json       configuration Vercel
 ```

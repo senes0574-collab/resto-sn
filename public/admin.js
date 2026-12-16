@@ -9,15 +9,48 @@ let trackCtx = null;        // suivi d'une commande dans une fenêtre
 const call = (url, method = 'GET', body) => api(url, { method, body, token: TOKEN });
 const TABS = [['orders', '📋 Commandes'], ['map', '🗺️ Carte'], ['menu', '🍽️ Menu'], ['reviews', '⭐ Avis'], ['drivers', '🏍️ Livreurs'], ['settings', '⚙️ Paramètres']];
 
-/* ---------- connexion ---------- */
+/* ---------- connexion / création de boutique ---------- */
+$$('#login .seg button').forEach((b) => b.onclick = () => {
+  $$('#login .seg button').forEach((x) => x.classList.toggle('on', x === b));
+  $('#loginForm').classList.toggle('hidden', b.dataset.m !== 'login');
+  $('#regForm').classList.toggle('hidden', b.dataset.m !== 'register');
+});
+if (location.hash === '#creer') setTimeout(() => $('#login .seg button[data-m=register]').click(), 0);
+$('#rBase').textContent = location.host + '/s/';
+const slugify = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+let slugTouched = false, slugTimer = null;
+$('#rShop').oninput = () => { if (!slugTouched) { $('#rSlug').value = slugify($('#rShop').value); checkSlug(); } };
+$('#rSlug').oninput = () => { slugTouched = true; checkSlug(); };
+function checkSlug() {
+  clearTimeout(slugTimer);
+  const slug = $('#rSlug').value.trim().toLowerCase(), msg = $('#rSlugMsg');
+  if (!slug) { msg.textContent = ''; return; }
+  slugTimer = setTimeout(async () => {
+    try {
+      const r = await api('/api/slug-check?slug=' + encodeURIComponent(slug));
+      if ($('#rSlug').value.trim().toLowerCase() !== slug) return;
+      msg.textContent = r.available ? '✅ Disponible : ' + location.host + '/s/' + slug : '❌ ' + r.reason;
+      msg.style.color = r.available ? 'var(--ok)' : 'var(--bad)';
+    } catch {}
+  }, 350);
+}
+function loggedIn(r) { TOKEN = r.token; localStorage.setItem('adminToken', TOKEN); start(); }
 $('#loginForm').onsubmit = async (e) => {
   e.preventDefault();
+  try { loggedIn(await api('/api/auth/login', { method: 'POST', body: { email: $('#lEmail').value, password: $('#lPw').value } })); }
+  catch (err) { toast(err.message, 'err'); }
+};
+$('#regForm').onsubmit = async (e) => {
+  e.preventDefault();
   try {
-    const r = await api('/api/admin/login', { method: 'POST', body: { password: $('#pw').value } });
-    TOKEN = r.token; localStorage.setItem('adminToken', TOKEN); start();
+    const r = await api('/api/auth/register', { method: 'POST', body: {
+      email: $('#rEmail').value, password: $('#rPw').value, shopName: $('#rShop').value, slug: $('#rSlug').value.trim().toLowerCase(),
+      businessType: $('#rType').value, city: $('#rCity').value, phone: $('#rPhone').value } });
+    welcome = true; loggedIn(r);
   } catch (err) { toast(err.message, 'err'); }
 };
-$('#logout').onclick = () => { localStorage.removeItem('adminToken'); location.reload(); };
+$('#logout').onclick = () => { localStorage.removeItem('adminToken'); location.href = '/admin'; };
+let welcome = false;
 
 async function start() {
   try { S = await call('/api/admin/state'); }
@@ -25,7 +58,8 @@ async function start() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   applyTheme(S.settings);
   rev = S.rev || 0; startPolling(); renderAll();
-  if (S.mustChange) setTimeout(() => { toast('Changez le mot de passe par défaut (onglet Paramètres).', 'err'); tab = 'settings'; renderAll(); }, 600);
+  $('#viewShop').href = '/s/' + S.slug;
+  if (welcome) toast('🎉 Votre boutique est créée ! Ajoutez vos produits dans l\'onglet Menu.', 'ok');
 }
 
 /* ---------- Actualisation en direct (toutes les 8 s) ---------- */
@@ -82,6 +116,7 @@ function renderOrders() {
   const counts = Object.fromEntries(Object.entries(lists).map(([k, f]) => [k, S.orders.filter(f).length]));
   const rows = S.orders.filter(lists[ofilter]).sort((a, b) => ofilter === 'new' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt);
   $('#main').innerHTML = `
+    ${S.products.length ? '' : '<div class="card" style="margin-bottom:14px;border:2px dashed var(--primary)"><b>👋 Bienvenue !</b><p style="margin:6px 0">Pour recevoir des commandes : 1) ajoutez vos produits dans <b>Menu</b>, 2) complétez vos infos et votre logo dans <b>Paramètres</b>, 3) partagez le lien de votre boutique.</p><button class="btn sm" data-tab="menu">Ajouter mes produits</button></div>'}
     <div class="stats">
       <div class="stat"><span class="muted small">Commandes aujourd'hui</span><b>${td.length}</b></div>
       <div class="stat"><span class="muted small">Chiffre d'affaires livré (jour)</span><b>${money(rev)}</b></div>
@@ -116,6 +151,7 @@ function orderCard(o) {
     <div class="acts">${acts.join('')}</div></div>`;
 }
 $('#main').addEventListener('click', async (e) => {
+  const gt = e.target.closest('[data-tab]'); if (gt) { tab = gt.dataset.tab; renderTabs(); return renderMain(); }
   const f = e.target.closest('[data-f]'); if (f) { ofilter = f.dataset.f; return renderOrders(); }
   const card = e.target.closest('.order'); if (!card) return;
   const id = card.dataset.id;
@@ -273,7 +309,7 @@ function driverRow(d) {
 function renderDrivers() {
   const by = (s) => S.drivers.filter((d) => d.status === s);
   $('#main').innerHTML = `<div class="toolbar"><button class="btn" id="addDrv">+ Ajouter un livreur</button></div>
-    <p class="muted small" style="margin-bottom:12px">Les livreurs s'inscrivent eux-mêmes sur <b>${esc(location.origin)}/livreur</b> puis vous validez leur compte ici.</p>
+    <p class="muted small" style="margin-bottom:12px">Les livreurs s'inscrivent eux-mêmes sur <b>${esc(location.origin)}/livreur?boutique=${esc(S.slug)}</b> puis vous validez leur compte ici.</p>
     ${by('pending').length ? `<h3 style="margin-bottom:10px">Demandes en attente</h3>${by('pending').map(driverRow).join('')}` : ''}
     <h3 style="margin:16px 0 10px">Livreurs actifs (${by('active').length})</h3>${by('active').map(driverRow).join('') || '<p class="muted">Aucun livreur actif.</p>'}
     ${by('blocked').length ? `<h3 style="margin:20px 0 10px">Suspendus</h3>${by('blocked').map(driverRow).join('')}` : ''}`;
@@ -302,8 +338,13 @@ function renderSettings() {
   const s = S.settings;
   const f = (id, label, val, extra = '') => `<div class="field"><label>${label}</label><input type="text" id="s_${id}" value="${esc(val ?? '')}" ${extra}></div>`;
   $('#main').innerHTML = `<form id="sf" class="stack" style="max-width:720px">
-    ${S.mustChange ? '<div class="warnbox">⚠️ Vous utilisez encore le mot de passe par défaut. Changez-le en bas de cette page.</div>' : ''}
+    <div class="card"><h3 style="margin-bottom:8px">🔗 Lien de ma boutique</h3>
+      <p class="muted small" style="margin-bottom:8px">Partagez ce lien à vos clients (WhatsApp, Facebook, TikTok…).</p>
+      <div class="row wrap-r"><input type="text" id="shopLink" value="${esc(location.origin + '/s/' + S.slug)}" readonly class="grow" onclick="this.select()">
+        <button type="button" class="btn light sm" id="copyLink">Copier</button>
+        <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Commandez chez ' + s.name + ' : ' + location.origin + '/s/' + S.slug)}">WhatsApp</a></div></div>
     <div class="card"><h3 style="margin-bottom:12px">État du restaurant</h3>
+      <div class="row" style="margin-bottom:10px"><label class="switch" style="margin:0"><input type="checkbox" id="s_listed" ${s.listed !== false ? 'checked' : ''}><i></i></label><span><b>Afficher ma boutique dans l'annuaire</b> <span class="muted small">(page d'accueil de la plateforme)</span></span></div>
       <div class="row"><label class="switch" style="margin:0"><input type="checkbox" id="s_isOpen" ${s.isOpen ? 'checked' : ''}><i></i></label><span><b>Accepter les commandes</b> <span class="muted small">(désactivez pour fermer la prise de commande)</span></span></div></div>
     <div class="card"><h3 style="margin-bottom:12px">Identité</h3>
       ${f('name', 'Nom de l\'établissement', s.name, 'maxlength="80"')}${f('businessType', 'Type (Restaurant, Boulangerie, Fast-food…)', s.businessType, 'maxlength="40"')}
@@ -336,6 +377,7 @@ function renderSettings() {
   $('#pmList', m).addEventListener('click', (e) => { if (e.target.dataset.pd != null) { pms.splice(+e.target.dataset.pd, 1); drawPm(); } });
   $('#pmAdd', m).onclick = () => { pms.push({ name: '', cash: false }); drawPm(); };
   bindImage(m, 'logo'); bindImage(m, 'hero');
+  $('#copyLink', m).onclick = async () => { try { await navigator.clipboard.writeText($('#shopLink', m).value); toast('Lien copié ✔', 'ok'); } catch { $('#shopLink', m).select(); } };
 
   let pos = { lat: s.lat, lng: s.lng };
   const sm = newMap($('#setMap', m), pos.lat, pos.lng, 15); let mk = L.marker([pos.lat, pos.lng], { icon: pinIcon('🍽️') }).addTo(sm);
@@ -350,12 +392,12 @@ function renderSettings() {
     const g = (id) => $('#s_' + id, m).value;
     const body = { name: g('name'), businessType: g('businessType'), tagline: g('tagline'), description: g('description'), logo: $('#logoVal', m).value, heroImage: $('#heroVal', m).value, primaryColor: g('primaryColor'),
       phone: g('phone'), whatsapp: g('whatsapp'), address: g('address'), openHours: g('openHours'), facebook: g('facebook'), instagram: g('instagram'), tiktok: g('tiktok'), footer: g('footer'),
-      deliveryFee: Number(g('deliveryFee')), minOrder: Number(g('minOrder')), currency: g('currency'), paymentInfo: g('paymentInfo'), paymentMethods: pms.filter((p) => p.name.trim()), isOpen: $('#s_isOpen', m).checked, lat: pos.lat, lng: pos.lng };
+      deliveryFee: Number(g('deliveryFee')), minOrder: Number(g('minOrder')), currency: g('currency'), paymentInfo: g('paymentInfo'), paymentMethods: pms.filter((p) => p.name.trim()), isOpen: $('#s_isOpen', m).checked, listed: $('#s_listed', m).checked, lat: pos.lat, lng: pos.lng };
     try { S.settings = await call('/api/admin/settings', 'PUT', body); applyTheme(S.settings); $('#appName').textContent = S.settings.name; setOpenBadge(); toast('Paramètres enregistrés ✔', 'ok'); } catch (err) { toast(err.message, 'err'); }
   };
   $('#pwf', m).onsubmit = async (e) => {
     e.preventDefault();
-    try { await call('/api/admin/password', 'POST', { current: $('#pw0', m).value, next: $('#pw1', m).value }); S.mustChange = false; toast('Mot de passe modifié ✔', 'ok'); renderSettings(); } catch (err) { toast(err.message, 'err'); }
+    try { await call('/api/admin/password', 'POST', { current: $('#pw0', m).value, next: $('#pw1', m).value }); toast('Mot de passe modifié ✔', 'ok'); renderSettings(); } catch (err) { toast(err.message, 'err'); }
   };
 }
 

@@ -3,52 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Commander en ligne</title>
-<meta name="description" content="Commandez en ligne et faites-vous livrer.">
+<title>Commandez en ligne — restaurants, boulangeries et fast-foods</title>
+<meta name="description" content="Commandez auprès des restaurants, boulangeries et fast-foods près de chez vous et faites-vous livrer par moto. Commerçants : créez votre boutique en ligne gratuitement.">
 <link rel="stylesheet" href="/style.css">
+<style>
+  .big-hero{background:linear-gradient(135deg,#e85d04,#b8430a);color:#fff;padding:44px 0 40px}
+  .big-hero h1{font-size:clamp(1.8rem,5.5vw,2.8rem);line-height:1.1;max-width:720px}
+  .big-hero p{margin-top:12px;max-width:620px;opacity:.95;font-size:1.05rem}
+  .big-hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .big-hero .btn{background:#fff;color:#b8430a}.big-hero .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+  .shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .shop-card{display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:14px;text-decoration:none;color:var(--text);border-left:5px solid var(--c,#e85d04);transition:.15s}
+  .shop-card:hover{transform:translateY(-2px)}
+  .shop-card img,.shop-card .lp{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--c,#e85d04);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .step{background:#fff;border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+  .step b{display:block;font-size:1.05rem;margin:6px 0 4px}
+</style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/" id="brand"></a>
+  <a class="brand" href="/"><span class="logo-ph">🍽️</span><span>Commandes en ligne</span></a>
   <div class="grow"></div>
   <a class="btn light sm" href="/suivi">Suivre ma commande</a>
-  <button class="btn cart-btn" id="cartTop" aria-label="Panier">🛒<span class="count" id="cartCount">0</span></button>
+  <a class="btn sm" href="/admin">Espace commerçant</a>
 </div></header>
 
-<div id="trackBanner" class="track-banner hidden"><div class="wrap row between"><span id="trackTxt"></span><a class="btn sm" id="trackLink" href="/suivi">Suivre</a></div></div>
-
-<section class="hero" id="hero"><div class="wrap">
-  <span class="status-pill" id="openPill"></span>
-  <h1 id="heroName" style="margin-top:12px"></h1>
-  <p id="heroTag"></p>
-  <div class="meta" id="heroMeta"></div>
-  <div class="actions" id="heroActions"></div>
+<section class="big-hero"><div class="wrap">
+  <h1>Commandez vos plats préférés, livrés chez vous</h1>
+  <p>Restaurants, boulangeries et fast-foods : choisissez une boutique, commandez en quelques clics et suivez votre livreur moto sur la carte.</p>
+  <div class="actions"><a class="btn" href="#boutiques">Voir les boutiques</a><a class="btn ghost" href="/admin#creer">Je suis commerçant : créer ma boutique</a></div>
 </div></section>
 
-<nav class="chips"><div class="wrap" id="chips"></div></nav>
-
 <main class="wrap">
-  <div id="menu"></div>
+  <h2 class="section-t" id="boutiques">Boutiques</h2>
+  <div class="row" style="margin-bottom:12px"><input type="text" id="search" placeholder="Rechercher une boutique ou une ville…" class="grow"></div>
+  <div class="shops" id="shops"><p class="muted">Chargement…</p></div>
 
-  <h2 class="section-t">⭐ Avis de nos clients <span class="muted small" id="ratingSum"></span></h2>
-  <div class="reviews" id="reviews"></div>
-  <div class="card" style="margin-top:16px;max-width:520px">
-    <h3 style="margin-bottom:10px">Donnez votre avis</h3>
-    <form id="reviewForm">
-      <div class="field"><div class="star-input" id="stars"><span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span></div></div>
-      <div class="field"><input type="text" id="rvName" placeholder="Votre prénom" maxlength="40" required></div>
-      <div class="field"><textarea id="rvText" placeholder="Votre commentaire" maxlength="500" required></textarea></div>
-      <button class="btn" type="submit">Envoyer mon avis</button>
-      <p class="muted small" style="margin-top:8px">Votre avis sera publié après validation par l'équipe.</p>
-    </form>
+  <h2 class="section-t">Vous avez un restaurant, une boulangerie, un fast-food ?</h2>
+  <div class="steps">
+    <div class="step">1️⃣<b>Créez votre boutique</b><span class="muted small">En 2 minutes, avec votre propre lien à partager à vos clients.</span></div>
+    <div class="step">2️⃣<b>Ajoutez votre menu</b><span class="muted small">Plats, prix, photos, logo, couleurs, horaires : tout est modifiable.</span></div>
+    <div class="step">3️⃣<b>Recevez et livrez</b><span class="muted small">Vous acceptez les commandes, vos livreurs moto les prennent et vos clients les suivent en direct.</span></div>
   </div>
+  <p style="margin:18px 0"><a class="btn" href="/admin#creer">Créer ma boutique gratuitement</a></p>
 </main>
 
-<footer class="site"><div class="wrap" id="footer"></div></footer>
-
-<button class="btn cart-fab hidden" id="cartFab"></button>
+<footer class="site"><div class="wrap">Plateforme de commande en ligne pour commerçants au Sénégal · <a href="/admin">Espace commerçant</a> · <a href="/livreur">Espace livreur</a></div></footer>
 
 <script src="/common.js"></script>
-<script src="/shop.js"></script>
+<script>
+let ALL = [];
+function draw() {
+  const t = $('#search').value.trim().toLowerCase();
+  const list = ALL.filter((s) => !t || [s.name, s.city, s.businessType].join(' ').toLowerCase().includes(t));
+  $('#shops').innerHTML = list.length ? list.map((s) => `
+    <a class="shop-card" href="/s/${encodeURIComponent(s.slug)}" style="--c:${esc(s.primaryColor || '#e85d04')}">
+      ${s.logo ? `<img src="${esc(s.logo)}" alt="" loading="lazy">` : `<span class="lp">${esc((s.name || '?').charAt(0).toUpperCase())}</span>`}
+      <div style="min-width:0"><b>${esc(s.name)}</b>
+      <div class="small muted">${esc([s.businessType, s.city].filter(Boolean).join(' · '))}</div>
+      <div class="small">${s.isOpen ? '<span style="color:var(--ok)">● Ouvert</span>' : '<span class="muted">● Fermé</span>'}</div></div></a>`).join('')
+    : `<p class="muted">${ALL.length ? 'Aucune boutique ne correspond.' : 'Aucune boutique pour le moment. Soyez le premier à créer la vôtre !'}</p>`;
+}
+$('#search').oninput = draw;
+api('/api/shops').then((r) => { ALL = r; draw(); }).catch((e) => { $('#shops').innerHTML = `<p class="muted">${esc(e.message)}</p>`; });
+</script>
 </body>
 </html>

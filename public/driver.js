@@ -8,7 +8,22 @@ const maps = {};            // orderId -> { map, markers }
 
 const call = (url, method = 'GET', body) => api(url, { method, body, token: TOKEN });
 
-/* ---------- connexion / inscription ---------- */
+/* ---------- connexion / inscription (chaque livreur appartient à une boutique) ---------- */
+const urlShop = (new URLSearchParams(location.search).get('boutique') || '').toLowerCase();
+let slugV = urlShop || localStorage.getItem('driverShop') || '';
+$('#sSlug').value = slugV;
+let nameTimer = null;
+async function showShopName() {
+  const v = $('#sSlug').value.trim().toLowerCase(), el = $('#sName');
+  clearTimeout(nameTimer);
+  if (!v) { el.textContent = 'Demandez le code ou le lien « livreur » à la boutique.'; return; }
+  nameTimer = setTimeout(async () => {
+    try { const r = await api('/api/s/' + encodeURIComponent(v) + '/public'); if ($('#sSlug').value.trim().toLowerCase() !== v) return; el.textContent = '🏪 ' + r.settings.name; el.style.color = 'var(--ok)'; applyTheme(r.settings); }
+    catch { el.textContent = '❌ Boutique introuvable'; el.style.color = 'var(--bad)'; }
+  }, 300);
+}
+$('#sSlug').oninput = showShopName; showShopName();
+const shopCode = () => $('#sSlug').value.trim().toLowerCase();
 $$('#auth .seg button').forEach((b) => b.onclick = () => {
   $$('#auth .seg button').forEach((x) => x.classList.toggle('on', x === b));
   $('#loginForm').classList.toggle('hidden', b.dataset.m !== 'login');
@@ -16,14 +31,15 @@ $$('#auth .seg button').forEach((b) => b.onclick = () => {
 });
 $('#loginForm').onsubmit = async (e) => {
   e.preventDefault();
-  try { const r = await api('/api/driver/login', { method: 'POST', body: { phone: $('#lPhone').value, pin: $('#lPin').value } }); TOKEN = r.token; localStorage.setItem('driverToken', TOKEN); start(); }
+  try { const r = await api('/api/driver/login', { method: 'POST', body: { slug: shopCode(), phone: $('#lPhone').value, pin: $('#lPin').value } }); TOKEN = r.token; localStorage.setItem('driverToken', TOKEN); localStorage.setItem('driverShop', shopCode()); start(); }
   catch (err) { toast(err.message, 'err'); }
 };
 $('#regForm').onsubmit = async (e) => {
   e.preventDefault();
   try {
-    await api('/api/driver/register', { method: 'POST', body: { name: $('#rName').value, phone: $('#rPhone').value, plate: $('#rPlate').value, pin: $('#rPin').value } });
-    toast('Demande envoyée ✔ Attendez la validation de l\'administrateur.', 'ok'); e.target.reset(); $('#auth .seg button[data-m=login]').click();
+    await api('/api/driver/register', { method: 'POST', body: { slug: shopCode(), name: $('#rName').value, phone: $('#rPhone').value, plate: $('#rPlate').value, pin: $('#rPin').value } });
+    localStorage.setItem('driverShop', shopCode());
+    toast('Demande envoyée ✔ Attendez la validation de la boutique.', 'ok'); e.target.reset(); $('#auth .seg button[data-m=login]').click();
   } catch (err) { toast(err.message, 'err'); }
 };
 $('#logout').onclick = async () => {
@@ -32,9 +48,9 @@ $('#logout').onclick = async () => {
 };
 
 async function start() {
-  try { const pub = await api('/api/public'); applyTheme(pub.settings); } catch {}
   try { await refresh(); }
   catch (e) { if (e.status === 401 || e.status === 403) localStorage.removeItem('driverToken'); $('#auth').classList.remove('hidden'); $('#app').classList.add('hidden'); if (TOKEN && e.status === 403) toast(e.message, 'err'); return; }
+  applyTheme(ST.shop);
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
   startPoll();
   if (ST.me.online) startGps();
@@ -86,7 +102,7 @@ $$('.toolbar .pill').forEach((b) => b.onclick = () => { view = b.dataset.t; rend
 
 /* ---------- rendu ---------- */
 function render() {
-  $('#who').textContent = ST.me.name;
+  $('#who').textContent = ST.me.name + ' · ' + ST.shop.name;
   const on = ST.me.online;
   const btn = $('#onlineBtn');
   btn.className = 'big-toggle' + (on ? ' on' : '');

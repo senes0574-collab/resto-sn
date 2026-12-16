@@ -5,16 +5,23 @@ let O = null, map = null, markers = {}, watchId = null, shopS = null, lastShare 
 $('#codeForm').onsubmit = (e) => { e.preventDefault(); location.href = '/suivi?code=' + encodeURIComponent($('#codeIn').value.trim()); };
 
 async function boot() {
-  try { shopS = (await api('/api/public')).settings; applyTheme(shopS); $('#brand').innerHTML = logoHtml(shopS) + `<span>${esc(shopS.name)}</span>`; } catch {}
   if (!code) { $('#codeBox').classList.remove('hidden'); return; }
   try { O = await api('/api/orders/' + encodeURIComponent(code)); }
   catch (e) { $('#codeBox').classList.remove('hidden'); toast(e.message, 'err'); return; }
+  applyShop(O.shop);
   localStorage.setItem('lastOrder', O.code);
   $('#view').classList.remove('hidden');
   render();
   poller(refresh, 6000); // suivi en direct : actualisation toutes les 6 s
 }
 
+function applyShop(sh) {
+  shopS = sh; applyTheme(sh);
+  $('#brand').href = '/s/' + sh.slug;
+  $('#brand').innerHTML = logoHtml(sh) + `<span>${esc(sh.name)}</span>`;
+  $('#backLink').href = '/s/' + sh.slug;
+  document.title = 'Suivi de commande — ' + sh.name;
+}
 async function refresh() {
   try { O = await api('/api/orders/' + encodeURIComponent(code)); render(); } catch {}
 }
@@ -129,7 +136,7 @@ function maybeReviewPrompt() {
   $('#rvSend').onclick = async () => {
     if (!rating) return toast('Choisissez une note.', 'err');
     try {
-      await api('/api/reviews', { method: 'POST', body: { name: $('#rvName').value, comment: $('#rvText').value, rating, code } });
+      await api('/api/s/' + O.shop.slug + '/reviews', { method: 'POST', body: { name: $('#rvName').value, comment: $('#rvText').value, rating, code } });
       localStorage.setItem('reviewed_' + code, '1'); el.innerHTML = '<p class="center">Merci pour votre avis ! Il sera publié après validation. 🙏</p>';
     } catch (e) { toast(e.message, 'err'); }
   };

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panneau propriétaire</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="login" class="login-box hidden">
+  <div class="card stack">
+    <h2>🛡️ Propriétaire de la plateforme</h2>
+    <form id="loginForm" class="stack">
+      <div><label>Mot de passe</label><input type="password" id="pw" autocomplete="current-password" required autofocus></div>
+      <button class="btn block">Se connecter</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="app-top"><div class="wrap">
+    <b>🛡️ Plateforme</b><div class="grow"></div>
+    <a class="btn light sm" href="/">Voir le site</a>
+    <button class="btn light sm" id="logout">Déconnexion</button>
+  </div></header>
+  <main class="wrap pad">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar"><input type="text" id="search" placeholder="Rechercher (nom, lien, e-mail)…" style="max-width:340px"></div>
+    <div id="list"></div>
+  </main>
+</div>
+
+<script src="/common.js"></script>
+<script src="/plateforme.js"></script>
+</body>
+</html>
