@@ -1,5 +1,5 @@
 :root{
-  --primary:#5b3df5;--primary-2:color-mix(in srgb,var(--primary) 62%,#ff4fa3);--primary-3:color-mix(in srgb,var(--primary) 70%,#22d3ee);--grad:linear-gradient(135deg,var(--primary-d) 0%,var(--primary) 45%,var(--primary-2) 100%);--dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='3' cy='3' r='1.6' fill='%23fff' fill-opacity='.22'/%3E%3C/svg%3E");--waves:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40' viewBox='0 0 160 40'%3E%3Cpath d='M0 20 Q20 0 40 20 T80 20 T120 20 T160 20' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='2'/%3E%3C/svg%3E");--primary-d:color-mix(in srgb,var(--primary) 82%,#000);--primary-l:color-mix(in srgb,var(--primary) 12%,#fff);
+  --primary:#5b3df5;--primary-2:color-mix(in srgb,var(--primary) 62%,#ff4fa3);--primary-3:color-mix(in srgb,var(--primary) 70%,#22d3ee);--grad:linear-gradient(135deg,var(--primary-d) 0%,var(--primary) 30%,var(--primary-2) 60%,var(--primary-3) 80%,var(--primary-d) 100%);--dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='3' cy='3' r='1.6' fill='%23fff' fill-opacity='.22'/%3E%3C/svg%3E");--waves:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40' viewBox='0 0 160 40'%3E%3Cpath d='M0 20 Q20 0 40 20 T80 20 T120 20 T160 20' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='2'/%3E%3C/svg%3E");--primary-d:color-mix(in srgb,var(--primary) 82%,#000);--primary-l:color-mix(in srgb,var(--primary) 12%,#fff);
   --bg:#f6f5fc;--card:#fff;--text:#1a1738;--muted:#6b6887;--line:#e6e3f3;--ok:#1f9d55;--warn:#d98a00;--bad:#d63b3b;
   --r:14px;--shadow:0 4px 18px rgba(60,40,140,.09);
 }
@@ -159,3 +159,27 @@ footer.site a{color:#fff}
 .big-toggle{width:100%;padding:16px;border-radius:14px;border:0;font-weight:800;font-size:1.05rem;color:#fff;background:#888}
 .big-toggle.on{background:var(--ok)}
 .leaflet-container{font-family:inherit}
+
+/* ============ Animations (couleurs qui défilent, motifs qui bougent) ============ */
+.btn,.logo-ph,.qty button,.seg button.on,.app-top,footer.site,.hero,.big-hero{background-size:300% 300%;animation:gradShift 14s ease-in-out infinite}
+.btn.ghost,.btn.light,.btn.ok,.btn.bad,.btn.warn{animation:none;background-size:auto}
+.hero .btn,.big-hero .btn{animation:none;background-size:auto}
+.hero{background:var(--grad);background-size:300% 300%}
+.hero:not(.has-img)::before{animation:dotsDrift 9s linear infinite,wavesDrift 14s linear infinite}
+.hero:not(.has-img)::after,.big-hero::after{content:"";position:absolute;width:340px;height:340px;right:-60px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 65%);filter:blur(6px);animation:floatBlob 11s ease-in-out infinite;pointer-events:none}
+.hero:not(.has-img)>.wrap,.big-hero>.wrap{z-index:1}
+.big-hero{background:var(--grad);background-size:300% 300%}
+.big-hero::before{animation:dotsDrift 9s linear infinite,wavesDrift 14s linear infinite}
+.big-hero::after{left:-80px;right:auto;top:auto;bottom:-160px;width:380px;height:380px;animation-duration:15s;animation-direction:alternate-reverse}
+.btn:hover{animation-duration:4s}
+.shop-card,.step,.prod,.card.lift{transition:transform .25s,box-shadow .25s}
+.shop-card:hover,.step:hover,.prod:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(60,40,140,.16)}
+.step>:first-child,.logo-ph{display:inline-block}
+.step{animation:riseIn .6s both}.step:nth-child(2){animation-delay:.12s}.step:nth-child(3){animation-delay:.24s}
+.dot{animation:pulse 1.6s infinite}
+@keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes dotsDrift{from{background-position:0 0,0 0}to{background-position:28px 28px,160px 0}}
+@keyframes wavesDrift{from{opacity:1}50%{opacity:.7}to{opacity:1}}
+@keyframes floatBlob{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-50px,40px) scale(1.18)}}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
