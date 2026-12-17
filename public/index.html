@@ -7,15 +7,17 @@
 <meta name="description" content="Commandez auprès des commerçants près de chez vous et faites-vous livrer par moto. Commerçants : créez votre boutique en ligne gratuitement.">
 <link rel="stylesheet" href="/style.css">
 <style>
-  .big-hero{background:linear-gradient(135deg,#e85d04,#b8430a);color:#fff;padding:44px 0 40px}
+  .big-hero{background:radial-gradient(circle at 85% 0,rgba(34,211,238,.45),transparent 45%),radial-gradient(circle at 0 100%,rgba(255,79,163,.5),transparent 50%),linear-gradient(135deg,#3b21c9,#5b3df5 50%,#9b4dff);color:#fff;padding:54px 0 48px;position:relative;overflow:hidden}
+  .big-hero::before{content:"";position:absolute;inset:0;background:var(--dots),var(--waves);pointer-events:none}
+  .big-hero .wrap{position:relative}
   .big-hero h1{font-size:clamp(1.8rem,5.5vw,2.8rem);line-height:1.1;max-width:720px}
   .big-hero p{margin-top:12px;max-width:620px;opacity:.95;font-size:1.05rem}
   .big-hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-  .big-hero .btn{background:#fff;color:#b8430a}.big-hero .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+  .big-hero .btn{background:#fff;color:#3b21c9;box-shadow:0 4px 14px rgba(0,0,0,.2)}.big-hero .btn.ghost{background:transparent;color:#fff;border-color:#fff}
   .shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-  .shop-card{display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:14px;text-decoration:none;color:var(--text);border-left:5px solid var(--c,#e85d04);transition:.15s}
+  .shop-card{display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:14px;text-decoration:none;color:var(--text);border-left:5px solid var(--c,#5b3df5);transition:.15s}
   .shop-card:hover{transform:translateY(-2px)}
-  .shop-card img,.shop-card .lp{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--c,#e85d04);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem}
+  .shop-card img,.shop-card .lp{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--c,#5b3df5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem}
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
   .step{background:#fff;border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
   .step b{display:block;font-size:1.05rem;margin:6px 0 4px}
@@ -58,7 +60,7 @@ function draw() {
   const t = $('#search').value.trim().toLowerCase();
   const list = ALL.filter((s) => !t || [s.name, s.city, s.businessType].join(' ').toLowerCase().includes(t));
   $('#shops').innerHTML = list.length ? list.map((s) => `
-    <a class="shop-card" href="/s/${encodeURIComponent(s.slug)}" style="--c:${esc(s.primaryColor || '#e85d04')}">
+    <a class="shop-card" href="/s/${encodeURIComponent(s.slug)}" style="--c:${esc(s.primaryColor || '#5b3df5')}">
       ${s.logo ? `<img src="${esc(s.logo)}" alt="" loading="lazy">` : `<span class="lp">${esc((s.name || '?').charAt(0).toUpperCase())}</span>`}
       <div style="min-width:0"><b>${esc(s.name)}</b>
       <div class="small muted">${esc([s.businessType, s.city].filter(Boolean).join(' · '))}</div>
