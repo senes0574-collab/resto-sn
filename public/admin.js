@@ -7,7 +7,7 @@ let bigMap = null, bigMarkers = {};
 let trackCtx = null;        // suivi d'une commande dans une fenêtre
 
 const call = (url, method = 'GET', body) => api(url, { method, body, token: TOKEN });
-const TABS = [['orders', '📋 Commandes'], ['map', '🗺️ Carte'], ['menu', '🍽️ Menu'], ['reviews', '⭐ Avis'], ['drivers', '🏍️ Livreurs'], ['settings', '⚙️ Paramètres']];
+const TABS = [['orders', '📋 Commandes'], ['map', '🗺️ Carte'], ['menu', '🛍️ Produits'], ['reviews', '⭐ Avis'], ['drivers', '🏍️ Livreurs'], ['settings', '⚙️ Paramètres']];
 
 /* ---------- connexion / création de boutique ---------- */
 $$('#login .seg button').forEach((b) => b.onclick = () => {
@@ -59,7 +59,7 @@ async function start() {
   applyTheme(S.settings);
   rev = S.rev || 0; startPolling(); renderAll();
   $('#viewShop').href = '/s/' + S.slug;
-  if (welcome) toast('🎉 Votre boutique est créée ! Ajoutez vos produits dans l\'onglet Menu.', 'ok');
+  if (welcome) toast('🎉 Votre boutique est créée ! Ajoutez vos produits dans l\'onglet Produits.', 'ok');
 }
 
 /* ---------- Actualisation en direct (toutes les 8 s) ---------- */
@@ -116,7 +116,7 @@ function renderOrders() {
   const counts = Object.fromEntries(Object.entries(lists).map(([k, f]) => [k, S.orders.filter(f).length]));
   const rows = S.orders.filter(lists[ofilter]).sort((a, b) => ofilter === 'new' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt);
   $('#main').innerHTML = `
-    ${S.products.length ? '' : '<div class="card" style="margin-bottom:14px;border:2px dashed var(--primary)"><b>👋 Bienvenue !</b><p style="margin:6px 0">Pour recevoir des commandes : 1) ajoutez vos produits dans <b>Menu</b>, 2) complétez vos infos et votre logo dans <b>Paramètres</b>, 3) partagez le lien de votre boutique.</p><button class="btn sm" data-tab="menu">Ajouter mes produits</button></div>'}
+    ${S.products.length ? '' : '<div class="card" style="margin-bottom:14px;border:2px dashed var(--primary)"><b>👋 Bienvenue !</b><p style="margin:6px 0">Pour recevoir des commandes : 1) ajoutez vos produits dans <b>Produits</b>, 2) complétez vos infos et votre logo dans <b>Paramètres</b>, 3) partagez le lien de votre boutique.</p><button class="btn sm" data-tab="menu">Ajouter mes produits</button></div>'}
     <div class="stats">
       <div class="stat"><span class="muted small">Commandes aujourd'hui</span><b>${td.length}</b></div>
       <div class="stat"><span class="muted small">Chiffre d'affaires livré (jour)</span><b>${money(rev)}</b></div>
@@ -182,7 +182,7 @@ function openTrack(id) {
 function updateTrack(o, fit) {
   if (!trackCtx) return;
   const { map, markers } = trackCtx;
-  setMarker(map, markers, 'shop', '🍽️', S.settings.lat, S.settings.lng, 'Restaurant');
+  setMarker(map, markers, 'shop', '🏪', S.settings.lat, S.settings.lng, 'Ma boutique');
   setMarker(map, markers, 'cust', '📍', o.lat, o.lng, o.name);
   setMarker(map, markers, 'drv', '🏍️', o.driver?.lat, o.driver?.lng, o.driver?.name);
   if (fit) fitMarkers(map, markers);
@@ -198,7 +198,7 @@ function renderMapTab() {
 }
 function drawBigMap(fit) {
   if (!bigMap) return;
-  setMarker(bigMap, bigMarkers, 'shop', '🍽️', S.settings.lat, S.settings.lng, S.settings.name);
+  setMarker(bigMap, bigMarkers, 'shop', '🏪', S.settings.lat, S.settings.lng, S.settings.name);
   const live = S.drivers.filter((d) => d.status === 'active' && d.online && d.lat != null);
   for (const k of Object.keys(bigMarkers)) if (k.startsWith('d:') && !live.some((d) => 'd:' + d.id === k)) { bigMap.removeLayer(bigMarkers[k]); delete bigMarkers[k]; }
   live.forEach((d) => setMarker(bigMap, bigMarkers, 'd:' + d.id, '🏍️', d.lat, d.lng, d.name));
@@ -215,7 +215,7 @@ function renderMenu() {
       <div class="row between" style="margin:20px 0 10px"><h3>${esc(c.name)}</h3>
         <div class="row"><button class="btn light sm" data-catren="${c.id}">Renommer</button><button class="btn light sm" data-catdel="${c.id}">Supprimer</button></div></div>
       ${S.products.filter((p) => p.categoryId === c.id).map((p) => `
-        <div class="list-item">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="ph">🍽️</span>'}
+        <div class="list-item">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="ph">🏪</span>'}
           <div class="grow"><b>${esc(p.name)}</b><div class="small muted">${money(p.price)}${p.description ? ' · ' + esc(p.description) : ''}</div></div>
           <label class="switch" title="Disponible"><input type="checkbox" data-avail="${p.id}" ${p.available ? 'checked' : ''}><i></i></label>
           <button class="btn light sm" data-edit="${p.id}">Modifier</button></div>`).join('') || '<p class="muted small">Aucun produit.</p>'}`).join('') || '<p class="muted">Créez d\'abord une catégorie.</p>'}`;
@@ -343,11 +343,11 @@ function renderSettings() {
       <div class="row wrap-r"><input type="text" id="shopLink" value="${esc(location.origin + '/s/' + S.slug)}" readonly class="grow" onclick="this.select()">
         <button type="button" class="btn light sm" id="copyLink">Copier</button>
         <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Commandez chez ' + s.name + ' : ' + location.origin + '/s/' + S.slug)}">WhatsApp</a></div></div>
-    <div class="card"><h3 style="margin-bottom:12px">État du restaurant</h3>
+    <div class="card"><h3 style="margin-bottom:12px">État de la boutique</h3>
       <div class="row" style="margin-bottom:10px"><label class="switch" style="margin:0"><input type="checkbox" id="s_listed" ${s.listed !== false ? 'checked' : ''}><i></i></label><span><b>Afficher ma boutique dans l'annuaire</b> <span class="muted small">(page d'accueil de la plateforme)</span></span></div>
       <div class="row"><label class="switch" style="margin:0"><input type="checkbox" id="s_isOpen" ${s.isOpen ? 'checked' : ''}><i></i></label><span><b>Accepter les commandes</b> <span class="muted small">(désactivez pour fermer la prise de commande)</span></span></div></div>
     <div class="card"><h3 style="margin-bottom:12px">Identité</h3>
-      ${f('name', 'Nom de l\'établissement', s.name, 'maxlength="80"')}${f('businessType', 'Type (Restaurant, Boulangerie, Fast-food…)', s.businessType, 'maxlength="40"')}
+      ${f('name', 'Nom de l\'établissement', s.name, 'maxlength="80"')}${f('businessType', 'Type de commerce (Restaurant, Boutique, Pharmacie…)', s.businessType, 'maxlength="40"')}
       ${f('tagline', 'Slogan', s.tagline, 'maxlength="160"')}
       <div class="field"><label>Description</label><textarea id="s_description" maxlength="600">${esc(s.description)}</textarea></div>
       ${imageField('logo', s.logo, 'Logo')}${imageField('hero', s.heroImage, 'Image de fond de la page d\'accueil')}
@@ -380,7 +380,7 @@ function renderSettings() {
   $('#copyLink', m).onclick = async () => { try { await navigator.clipboard.writeText($('#shopLink', m).value); toast('Lien copié ✔', 'ok'); } catch { $('#shopLink', m).select(); } };
 
   let pos = { lat: s.lat, lng: s.lng };
-  const sm = newMap($('#setMap', m), pos.lat, pos.lng, 15); let mk = L.marker([pos.lat, pos.lng], { icon: pinIcon('🍽️') }).addTo(sm);
+  const sm = newMap($('#setMap', m), pos.lat, pos.lng, 15); let mk = L.marker([pos.lat, pos.lng], { icon: pinIcon('🏪') }).addTo(sm);
   const showC = () => $('#coords', m).textContent = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`; showC();
   const move = (lat, lng) => { pos = { lat, lng }; mk.setLatLng([lat, lng]); showC(); };
   sm.on('click', (e) => move(e.latlng.lat, e.latlng.lng));

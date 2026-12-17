@@ -54,7 +54,7 @@ $('#list').addEventListener('click', async (e) => {
       const r = await call(`/api/platform/owners/${card.dataset.owner}/reset-password`, 'POST', {});
       return modal(`<h3>Mot de passe temporaire</h3><p class="muted small" style="margin-bottom:10px">Transmettez-le à ${esc(s.email)}. Il pourra le changer dans Paramètres. Ce mot de passe ne sera plus affiché.</p><input type="text" value="${esc(r.password)}" readonly onclick="this.select()" style="font-size:1.2rem;text-align:center"><button class="btn block" style="margin-top:12px" id="ok">Fermer</button>`, (m, close) => { $('#ok', m).onclick = close; });
     } else if (a === 'delete') {
-      if (prompt(`Supprimer DÉFINITIVEMENT « ${s.name} » et toutes ses données (commandes, menu, livreurs, avis) ?\nTapez le lien de la boutique pour confirmer : ${s.slug}`) !== s.slug) return;
+      if (prompt(`Supprimer DÉFINITIVEMENT « ${s.name} » et toutes ses données (commandes, produits, livreurs, avis) ?\nTapez le lien de la boutique pour confirmer : ${s.slug}`) !== s.slug) return;
       await call('/api/platform/shops/' + id, 'DELETE');
     }
     await reload(); toast('Fait ✔', 'ok');

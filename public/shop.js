@@ -44,11 +44,11 @@ function renderMenu() {
   $('#menu').innerHTML = cats.length ? cats.map((c) => `
     <h2 class="section-t" id="cat-${c.id}">${esc(c.name)}</h2>
     <div class="products">${D.products.filter((p) => p.categoryId === c.id).map(prodCard).join('')}</div>`).join('')
-    : '<p class="muted center" style="padding:40px 0">Le menu arrive bientôt.</p>';
+    : '<p class="muted center" style="padding:40px 0">Les produits arrivent bientôt.</p>';
 }
 function prodCard(p) {
   const q = cart[p.id] || 0;
-  const img = p.image ? `<img class="ph" src="${esc(p.image)}" alt="" loading="lazy">` : `<div class="ph">🍽️</div>`;
+  const img = p.image ? `<img class="ph" src="${esc(p.image)}" alt="" loading="lazy">` : `<div class="ph">🏪</div>`;
   return `<div class="prod ${p.available ? '' : 'off'}" data-id="${p.id}">${img}
     <div class="info"><h4>${esc(p.name)}</h4>${p.description ? `<p>${esc(p.description)}</p>` : ''}
     <div class="bottom"><span class="price">${money(p.price)}</span>

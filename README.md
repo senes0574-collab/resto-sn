@@ -1,15 +1,15 @@
-# Plateforme de boutiques en ligne — restaurants, boulangeries, fast-foods (Sénégal)
+# Plateforme de boutiques en ligne — pour tous les commerçants (Sénégal)
 
 N'importe quel commerçant peut **créer son compte et sa propre boutique en ligne**, l'administrer seul, recevoir des commandes et les faire livrer par **ses propres livreurs moto**, suivis sur carte.
-Chaque boutique est totalement indépendante : nom, logo, couleurs, menu, prix, photos, horaires, contacts, frais de livraison, moyens de paiement (Wave, Orange Money, cash…), livreurs, avis, commandes.
+Chaque boutique est totalement indépendante : nom, logo, couleurs, produits, prix, photos, horaires, contacts, frais de livraison, moyens de paiement (Wave, Orange Money, cash…), livreurs, avis, commandes.
 
 ## Pages
 | Page | Adresse | Pour qui |
 |---|---|---|
 | Accueil / annuaire | `/` | Clients : liste des boutiques ; commerçants : « Créer ma boutique » |
-| Boutique | `/s/<lien-de-la-boutique>` | Clients : menu, panier, commande, avis |
+| Boutique | `/s/<lien-de-la-boutique>` | Clients : catalogue, panier, commande, avis |
 | Suivi | `/suivi?code=XXXX` | Client : suit sa commande et son livreur sur la carte |
-| Espace commerçant | `/admin` | Créer son compte / se connecter ; commandes, carte, menu, avis, livreurs, paramètres |
+| Espace commerçant | `/admin` | Créer son compte / se connecter ; commandes, carte, produits, avis, livreurs, paramètres |
 | Espace livreur | `/livreur?boutique=<lien>` | Livreurs d'une boutique : inscription, courses, GPS |
 | Propriétaire | `/plateforme` | Le propriétaire de la plateforme : voir, suspendre, supprimer les boutiques, réinitialiser un mot de passe |
 

@@ -28,10 +28,10 @@ async function refresh() {
 
 const STEPS = [['pending', 'Commande envoyée'], ['accepted', 'Commande acceptée'], ['preparing', 'En préparation'], ['ready', 'Prête'], ['delivering', 'En route vers vous'], ['delivered', 'Livrée']];
 const MSG = {
-  pending: 'Nous avons bien reçu votre commande. Le restaurant va la confirmer dans un instant.',
+  pending: 'Nous avons bien reçu votre commande. Le commerçant va la confirmer dans un instant.',
   accepted: 'Votre commande est acceptée !', preparing: 'Votre commande est en cours de préparation.',
   ready: 'Votre commande est prête.', delivering: 'Votre livreur est en route. Gardez votre téléphone près de vous !',
-  delivered: 'Commande livrée. Bon appétit ! 😋', rejected: 'Désolé, le restaurant n\'a pas pu accepter votre commande.', cancelled: 'Cette commande a été annulée.',
+  delivered: 'Commande livrée. Merci de votre confiance ! 😊', rejected: 'Désolé, la boutique n\'a pas pu accepter votre commande.', cancelled: 'Cette commande a été annulée.',
 };
 
 function render() {
@@ -92,7 +92,7 @@ function render() {
 function drawMap(fit) {
   if (!map || !O) return;
   const o = O;
-  setMarker(map, markers, 'shop', '🍽️', o.shop.lat, o.shop.lng, o.shop.name);
+  setMarker(map, markers, 'shop', '🏪', o.shop.lat, o.shop.lng, o.shop.name);
   setMarker(map, markers, 'me', '📍', o.customer?.lat, o.customer?.lng, 'Vous');
   setMarker(map, markers, 'drv', '🏍️', o.driver?.lat, o.driver?.lng, 'Livreur');
   const n = Object.keys(markers).length;

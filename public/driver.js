@@ -126,7 +126,7 @@ function availCard(o) {
   return `<div class="card" data-id="${o.id}">
     <div class="row between"><b>${esc(o.code)}</b><span class="badge ${o.status === 'ready' ? 'ok' : ''}">${o.status === 'ready' ? 'Prête' : 'En préparation'}</span></div>
     <p style="margin:6px 0">📍 ${esc(o.address)}</p>
-    <div class="small muted">${o.distKm != null ? `≈ ${o.distKm} km du restaurant · ` : ''}${o.itemCount} article(s) · ${esc(o.payment)}</div>
+    <div class="small muted">${o.distKm != null ? `≈ ${o.distKm} km de la boutique · ` : ''}${o.itemCount} article(s) · ${esc(o.payment)}</div>
     <div class="row between" style="margin-top:10px"><div><div class="small muted">Votre gain (livraison)</div><b class="price" style="font-size:1.2rem">${money(o.fee)}</b></div>
     <button class="btn" data-a="accept">Accepter</button></div></div>`;
 }
@@ -143,7 +143,7 @@ function mineCard(o) {
     ${o.cash ? `<div class="warnbox" style="margin-bottom:10px">💵 <b>À encaisser : ${money(o.total)}</b> (paiement à la livraison)</div>` : `<div class="small muted" style="margin-bottom:10px">Déjà réglé via ${esc(o.payment)} · Votre gain : ${money(o.fee)}</div>`}
     <div id="map-${o.id}" class="map" style="height:240px;margin-bottom:10px"></div>
     ${o.lat == null && o.status === 'delivering' ? '<p class="small muted">Position GPS du client non partagée : utilisez l\'adresse et appelez-le.</p>' : ''}
-    <div class="row wrap-r" style="margin-bottom:10px">${target ? `<a class="btn light sm" target="_blank" rel="noopener" href="${target}">🧭 Itinéraire ${o.status === 'delivering' ? 'vers le client' : 'vers le restaurant'}</a>` : ''}
+    <div class="row wrap-r" style="margin-bottom:10px">${target ? `<a class="btn light sm" target="_blank" rel="noopener" href="${target}">🧭 Itinéraire ${o.status === 'delivering' ? 'vers le client' : 'vers la boutique'}</a>` : ''}
     ${['accepted', 'preparing', 'ready'].includes(o.status) ? '<button class="btn light sm" data-a="release">Me désister</button>' : ''}</div>
     ${next}</div>`;
 }
@@ -155,7 +155,7 @@ function initMap(o) {
 }
 function drawMap(o) {
   const m = maps[o.id]; if (!m) return;
-  setMarker(m.map, m.markers, 'shop', '🍽️', ST.shop.lat, ST.shop.lng, ST.shop.name);
+  setMarker(m.map, m.markers, 'shop', '🏪', ST.shop.lat, ST.shop.lng, ST.shop.name);
   setMarker(m.map, m.markers, 'cust', '📍', o.lat, o.lng, o.name);
   setMarker(m.map, m.markers, 'me', '🏍️', myPos?.lat, myPos?.lng, 'Moi');
   if (!m.fitted) { fitMarkers(m.map, m.markers); m.fitted = true; }
