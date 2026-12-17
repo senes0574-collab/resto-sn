@@ -174,7 +174,6 @@ footer.site a{color:#fff}
 .btn:hover{animation-duration:4s}
 .shop-card,.step,.prod,.card.lift{transition:transform .25s,box-shadow .25s}
 .shop-card:hover,.step:hover,.prod:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(60,40,140,.16)}
-.step>:first-child,.logo-ph{display:inline-block}
 .step{animation:riseIn .6s both}.step:nth-child(2){animation-delay:.12s}.step:nth-child(3){animation-delay:.24s}
 .dot{animation:pulse 1.6s infinite}
 @keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
@@ -183,3 +182,17 @@ footer.site a{color:#fff}
 @keyframes floatBlob{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-50px,40px) scale(1.18)}}
 @keyframes riseIn{from{opacity:0;transform:translateY(14px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ============ Abonnement / tarifs / liens du pied de page ============ */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.plan{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:18px;text-align:center;display:flex;flex-direction:column;gap:4px;border:2px solid var(--line)}
+.plan b{font-size:1.6rem;line-height:1.2}
+.plan.best{background:var(--grad);background-size:300% 300%;animation:gradShift 14s ease-in-out infinite;color:#fff;border-color:transparent}
+.sub-banner{margin:12px 0 0;background:var(--primary-l);border:1px solid color-mix(in srgb,var(--primary) 30%,#fff);border-radius:12px;padding:10px 14px;font-size:.92rem}
+.sub-banner.urgent{background:#fff0cf;border-color:#f3c96b;color:#6b4500}
+.foot-cta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px}
+.foot-cta a{flex:1 1 220px;display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.45);color:#fff;text-decoration:none;font-weight:800;font-size:1.05rem;transition:.2s}
+.foot-cta a span.i{font-size:1.7rem}.foot-cta a small{display:block;font-weight:500;opacity:.85;font-size:.82rem}
+.foot-cta a:hover{background:#fff;color:var(--primary-d);transform:translateY(-2px)}
+.foot-cta a.main{background:#fff;color:var(--primary-d)}.foot-cta a.main:hover{filter:brightness(.95)}
+footer.site a{color:#fff}

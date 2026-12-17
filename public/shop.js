@@ -66,7 +66,7 @@ function renderReviews() {
 function renderFooter() {
   const s = D.settings;
   const soc = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok']].filter(([k]) => s[k]).map(([k, n]) => `<a href="${esc(s[k])}" target="_blank" rel="noopener">${n}</a>`).join(' · ');
-  $('#footer').innerHTML = `<b>${esc(s.name)}</b><br>${esc(s.address || '')}${s.phone ? ` · <a href="${telLink(s.phone)}">${esc(s.phone)}</a>` : ''}<br>${esc(s.openHours || '')}
+  $('#footer').innerHTML = `<div class="foot-cta"><a href="/livreur?boutique=${encodeURIComponent(SLUG)}"><span class="i">🏍️</span><span>Espace livreur<small>Livrer pour cette boutique</small></span></a><a href="/admin"><span class="i">🏪</span><span>Espace commerçant<small>Gérer ma boutique</small></span></a></div><b>${esc(s.name)}</b><br>${esc(s.address || '')}${s.phone ? ` · <a href="${telLink(s.phone)}">${esc(s.phone)}</a>` : ''}<br>${esc(s.openHours || '')}
     ${soc ? `<br>${soc}` : ''}${s.footer ? `<br><span class="muted">${esc(s.footer)}</span>` : ''}`;
 }
 

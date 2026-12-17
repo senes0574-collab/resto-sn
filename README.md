@@ -62,3 +62,11 @@ server.js         lancement en local
 public/           pages (index, shop, suivi, admin, livreur, plateforme)
 vercel.json       configuration Vercel
 ```
+
+
+## Abonnements
+
+- Chaque nouvelle boutique a **3 mois gratuits**, puis **10 000 FCFA/mois** ou **100 000 FCFA/an** (réglable dans `lib/plan.js`, avec les contacts affichés sur le site).
+- À l'expiration, la boutique passe **hors ligne** automatiquement (clients, livreurs) ; le commerçant peut encore se connecter pour voir les tarifs et vous contacter. Ses données sont conservées.
+- Dans `/plateforme` : enregistrer un paiement (prolonge l'abonnement), ajouter/retirer des jours, suspendre, supprimer, filtrer (essai, payantes, expire sous 7 jours, expirées).
+- Les tables nécessaires sont ajoutées automatiquement à la base existante au prochain démarrage.

@@ -7,7 +7,7 @@ let bigMap = null, bigMarkers = {};
 let trackCtx = null;        // suivi d'une commande dans une fenêtre
 
 const call = (url, method = 'GET', body) => api(url, { method, body, token: TOKEN });
-const TABS = [['orders', '📋 Commandes'], ['map', '🗺️ Carte'], ['menu', '🛍️ Produits'], ['reviews', '⭐ Avis'], ['drivers', '🏍️ Livreurs'], ['settings', '⚙️ Paramètres']];
+const TABS = [['orders', '📋 Commandes'], ['map', '🗺️ Carte'], ['menu', '🛍️ Produits'], ['reviews', '⭐ Avis'], ['drivers', '🏍️ Livreurs'], ['sub', '💳 Abonnement'], ['settings', '⚙️ Paramètres']];
 
 /* ---------- connexion / création de boutique ---------- */
 $$('#login .seg button').forEach((b) => b.onclick = () => {
@@ -54,11 +54,12 @@ let welcome = false;
 
 async function start() {
   try { S = await call('/api/admin/state'); }
-  catch (e) { if (e.status === 401) { localStorage.removeItem('adminToken'); } $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
+  catch (e) { if (e.status === 402) return showExpired(); if (e.status === 401) { localStorage.removeItem('adminToken'); } $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   applyTheme(S.settings);
   rev = S.rev || 0; startPolling(); renderAll();
   $('#viewShop').href = '/s/' + S.slug;
+  loadSub();
   if (welcome) toast('🎉 Votre boutique est créée ! Ajoutez vos produits dans l\'onglet Produits.', 'ok');
 }
 
@@ -76,7 +77,7 @@ function applyLocs(locs, clocs) {
 async function pollOnce() {
   let r;
   try { r = await call('/api/admin/poll?rev=' + rev); }
-  catch (e) { if (e.status === 401) { localStorage.removeItem('adminToken'); location.reload(); } return; }
+  catch (e) { if (e.status === 401) { localStorage.removeItem('adminToken'); location.reload(); } if (e.status === 402) location.reload(); return; }
   if (r.state) {
     const prevPending = new Set(S.orders.filter((o) => o.status === 'pending').map((o) => o.id));
     const prevReviews = S.reviews.filter((x) => x.status === 'pending').length;
@@ -103,7 +104,7 @@ function renderTabs() {
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; renderTabs(); renderMain(); } });
 function renderMain() {
   if (bigMap && tab !== 'map') { bigMap.remove(); bigMap = null; bigMarkers = {}; }
-  ({ orders: renderOrders, map: renderMapTab, menu: renderMenu, reviews: renderReviews, drivers: renderDrivers, settings: renderSettings })[tab]();
+  ({ orders: renderOrders, map: renderMapTab, menu: renderMenu, reviews: renderReviews, drivers: renderDrivers, sub: renderSub, settings: renderSettings })[tab]();
 }
 
 /* ---------- Commandes ---------- */
@@ -402,3 +403,51 @@ function renderSettings() {
 }
 
 start();
+
+
+/* ---------- Abonnement ---------- */
+let SUB = null;
+const fmtDay = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+const PLAN_NAME = { trial: 'Essai gratuit', monthly: 'Mensuel', yearly: 'Annuel', custom: 'Personnalisé' };
+function subPlans(u) {
+  const c = u.contact, wa = 'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent(`Bonjour, je souhaite renouveler l'abonnement de ma boutique « ${u.shopName || ''} ».`);
+  return `<div class="plans">
+      <div class="plan"><span class="muted small">Mensuel</span><b>${Number(u.monthly).toLocaleString('fr-FR')} ${u.currency}</b><span class="muted small">par mois</span></div>
+      <div class="plan best"><span class="small">Annuel · le plus avantageux</span><b>${Number(u.yearly).toLocaleString('fr-FR')} ${u.currency}</b><span class="small">par an (2 mois offerts)</span></div></div>
+    <div class="card" style="margin-top:12px"><b>Pour payer ou renouveler, contactez-nous :</b>
+      <div class="row wrap-r" style="margin-top:10px">
+        <a class="btn ok sm" target="_blank" rel="noopener" href="${wa}">💬 WhatsApp</a>
+        <a class="btn light sm" href="tel:+${c.whatsapp}">📞 ${esc(c.phone)}</a>
+        <a class="btn light sm" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Abonnement ' + (u.shopName || ''))}">✉️ ${esc(c.email)}</a></div>
+      <p class="small muted" style="margin-top:8px">Après votre paiement (Wave, Orange Money…), votre boutique est prolongée immédiatement.</p></div>`;
+}
+function subHistory(u) {
+  return u.payments.length ? `<h3 style="margin:18px 0 8px">Paiements</h3>` + u.payments.map((p) => `<div class="card" style="margin-bottom:8px"><div class="row between wrap-r"><b>${PLAN_NAME[p.plan] || p.plan}</b><span>${money(p.amount)}</span></div><div class="small muted">Payé le ${fmtDay(p.at)} · valable jusqu'au ${fmtDay(p.until)}</div></div>`).join('') : '';
+}
+async function loadSub() {
+  try { SUB = await call('/api/admin/subscription'); } catch { return; }
+  const el = $('#subBanner');
+  if (SUB.daysLeft <= 14 || SUB.plan === 'trial') {
+    const urgent = SUB.daysLeft <= 7;
+    el.innerHTML = `<div class="sub-banner ${urgent ? 'urgent' : ''}">${SUB.plan === 'trial' ? '🎁 Essai gratuit' : '⏳ Abonnement'} : <b>${SUB.daysLeft} jour(s) restant(s)</b> (jusqu'au ${fmtDay(SUB.until)}). <a href="#" id="goSub">Voir les tarifs</a></div>`;
+    $('#goSub').onclick = (e) => { e.preventDefault(); tab = 'sub'; renderTabs(); renderMain(); };
+  } else el.innerHTML = '';
+}
+async function renderSub() {
+  $('#main').innerHTML = '<p class="muted">Chargement…</p>';
+  try { SUB = await call('/api/admin/subscription'); } catch (e) { return toast(e.message, 'err'); }
+  const u = SUB;
+  $('#main').innerHTML = `<div class="card"><div class="row between wrap-r"><div><span class="muted small">Votre formule</span><h3>${PLAN_NAME[u.plan] || u.plan}</h3></div>
+      <span class="badge ${u.daysLeft > 7 ? 'ok' : 'warn'}">${u.daysLeft} jour(s) restant(s)</span></div>
+      <p style="margin-top:8px">Votre boutique est active jusqu'au <b>${fmtDay(u.until)}</b>.${u.plan === 'trial' ? ` Les ${u.trialDays} premiers jours sont gratuits.` : ''}</p></div>
+    <h3 style="margin:18px 0 8px">Tarifs</h3>${subPlans(u)}${subHistory(u)}`;
+}
+async function showExpired() {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#tabs').closest('nav').classList.add('hidden');
+  let u = null; try { u = await call('/api/admin/subscription'); } catch (e) { if (e.status === 401) { localStorage.removeItem('adminToken'); location.reload(); return; } }
+  if (!u) return;
+  $('#appName').textContent = u.shopName; $('#openBadge').className = 'badge bad'; $('#openBadge').textContent = 'Hors ligne'; $('#viewShop').classList.add('hidden');
+  $('#main').innerHTML = `<div class="card" style="border:2px solid var(--bad);margin-bottom:14px"><h2>⏰ Votre abonnement a expiré</h2>
+      <p style="margin-top:6px">Depuis le ${fmtDay(u.until)}, votre boutique est <b>hors ligne</b> : vos clients ne peuvent plus commander. <b>Toutes vos données sont conservées</b> : dès le renouvellement, tout reprend.</p></div>
+    ${subPlans(u)}${subHistory(u)}`;
+}
